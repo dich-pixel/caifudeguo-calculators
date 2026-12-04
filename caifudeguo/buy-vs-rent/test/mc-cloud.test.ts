@@ -6,7 +6,27 @@ import { mergeConfig, mergeInputs } from '../src/engine/validate'
 import { yearlyCsv } from '../src/ui/csv'
 import snapshot from './snapshots/3e2c2f8-engine.json' with { type: 'json' }
 
+/** Relative tolerance for float fields compared to the 3e2c2f8 baseline. */
+const REL_TOL = 1e-9
+
+function nearlyEqual(a: number, b: number, relTol = REL_TOL): boolean {
+  if (Object.is(a, b)) return true
+  // Treat +0 and -0 as equal; Object.is does not.
+  if (a === 0 && b === 0) return true
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return false
+  // Integers (years, counts, etc.) must still match exactly.
+  if (Number.isInteger(a) && Number.isInteger(b)) return false
+  const scale = Math.max(Math.abs(a), Math.abs(b))
+  return Math.abs(a - b) <= relTol * scale
+}
+
 function deepIs(a: unknown, b: unknown, path: string): void {
+  if (typeof a === 'number' && typeof b === 'number') {
+    if (nearlyEqual(a, b)) return
+    throw new Error(
+      `${path}: ${String(a)} !== ${String(b)} (${typeof a}/${typeof b})`,
+    )
+  }
   if (Object.is(a, b)) return
   if (Array.isArray(a) || Array.isArray(b)) {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) {
@@ -36,6 +56,40 @@ function deepIs(a: unknown, b: unknown, path: string): void {
     `${path}: ${String(a)} !== ${String(b)} (${typeof a}/${typeof b})`,
   )
 }
+
+describe('deepIs numeric tolerance', () => {
+  it('accepts a 1-ULP difference and rejects a 1e-6 relative difference', () => {
+    const base = 2269004.8848504378
+    // Pairs observed on the GitHub runner (1 ULP).
+    expect(() =>
+      deepIs(base, 2269004.884850438, 'runner-ulp-etf'),
+    ).not.toThrow()
+    expect(() =>
+      deepIs(448240.381364541, 448240.3813645411, 'runner-ulp-house'),
+    ).not.toThrow()
+    expect(() => deepIs(base, base * (1 + 1e-6), 'rel-1e-6')).toThrow()
+  })
+
+  it('keeps exact equality for integers, strings, booleans and array structure', () => {
+    expect(() => deepIs(12, 12, 'int')).not.toThrow()
+    expect(() => deepIs(12, 13, 'int')).toThrow()
+    expect(() => deepIs('ok', 'ok', 'str')).not.toThrow()
+    expect(() => deepIs('ok', 'no', 'str')).toThrow()
+    expect(() => deepIs(true, true, 'bool')).not.toThrow()
+    expect(() => deepIs(true, false, 'bool')).toThrow()
+    expect(() => deepIs([1.5, 2.5], [1.5, 2.5], 'arr')).not.toThrow()
+    expect(() => deepIs([1.5], [1.5, 2.5], 'arr-len')).toThrow()
+  })
+
+  it('treats NaN as equal to NaN and rejects Infinity mismatches', () => {
+    expect(() => deepIs(Number.NaN, Number.NaN, 'nan')).not.toThrow()
+    expect(() => deepIs(Number.NaN, 0, 'nan-zero')).toThrow()
+    expect(() => deepIs(Infinity, Infinity, 'inf')).not.toThrow()
+    expect(() => deepIs(-Infinity, -Infinity, 'ninf')).not.toThrow()
+    expect(() => deepIs(Infinity, -Infinity, 'inf-sign')).toThrow()
+    expect(() => deepIs(Infinity, 1, 'inf-finite')).toThrow()
+  })
+})
 
 describe('monte carlo yearly probability cloud', () => {
   it('sets last-year p50 equal to the existing end p50 (Object.is)', () => {
@@ -99,7 +153,7 @@ describe('monte carlo yearly probability cloud', () => {
   })
 })
 
-describe('regression against 3e2c2f8 existing fields (Object.is)', () => {
+describe('regression against 3e2c2f8 existing fields (relative 1e-9)', () => {
   for (const [name, pack] of Object.entries(snapshot.cases)) {
     it(`compute() is unchanged for ${name}`, () => {
       const fresh = compute(pack.inputs as never)
