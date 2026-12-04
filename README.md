@@ -17,6 +17,32 @@ Copyright of the original code: Finflow GmbH and the upstream contributors.
 
 Branch `caifudeguo/main` holds all changes; `main` mirrors upstream.
 
+This fork currently ships two calculators for [caifudeguo.de](https://www.caifudeguo.de/). 本 fork 目前提供下面两个计算器。
+
+### AV-Depot calculator / 养老投资账户计算器（0.4.0）
+
+WordPress plugin `caifudeguo-av-depot`, shortcode `[caifudeguo_av_depot]`. It is also published as a static page on GitHub Pages (no WordPress required):
+
+<https://dich-pixel.github.io/caifudeguo-calculators/av-depot/>
+
+The UI has a **中文 | Deutsch** toggle (pure German in Deutsch mode). `?lang=de` or `?lang=zh` in the URL wins; otherwise the page defaults to Chinese. The shortcode accepts `lang="de"` or `lang="zh"` (other values are ignored and the calculator stays in Chinese). The calculator does not use cookies, `localStorage`, or `sessionStorage`.
+
+计算核心是 vendored 的 finanzfluss AV-Depot core，固定在 commit [`dcc29a6`](https://github.com/finanzfluss/calculators/tree/dcc29a69bdd8a3943d092e4c86ad42bff2767e1a)，由 `caifudeguo/check-core.mjs`（`pnpm run check:core`）校验。静态页面：`pnpm run av:build`（Node 22.14.0，见 `.nvmrc`）。插件 ZIP 推荐用：
+
+```bash
+COREPACK_HOME=$HOME/.cache/corepack npx -y -p node@22.14.0 node caifudeguo/wp-plugin/build-zip.mjs
+```
+
+GitHub Release: [av-depot-v0.4.0](https://github.com/dich-pixel/caifudeguo-calculators/releases/tag/av-depot-v0.4.0)，插件包 `caifudeguo-av-depot-0.4.0-893bdba.zip`。插件说明见 [`caifudeguo/wp-plugin/caifudeguo-av-depot/readme.txt`](./caifudeguo/wp-plugin/caifudeguo-av-depot/readme.txt)。
+
+### 买房 vs 租房计算器（1.0.0）
+
+WordPress plugin `caifu-buy-vs-rent`，短代码 `[caifu_buy_vs_rent]`，也提供 Gutenberg 区块。中文界面，可切换德语。这是为 caifudeguo.de 新写的计算器，**不是** finanzfluss/calculators 的派生作品。目前只以 WordPress 插件发布，不在 GitHub Pages 上提供。
+
+开发、打包和测试接口见 [`caifudeguo/buy-vs-rent/README.md`](./caifudeguo/buy-vs-rent/README.md)。GitHub Release: [buy-vs-rent-v1.0.0](https://github.com/dich-pixel/caifudeguo-calculators/releases/tag/buy-vs-rent-v1.0.0)，插件包 `caifu-buy-vs-rent-1.0.0-7708bd2.zip`。
+
+### Change log
+
 | Date       | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-10-11 | Added this notice to the README. No code changes yet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -26,9 +52,15 @@ Branch `caifudeguo/main` holds all changes; `main` mirrors upstream.
 | 2026-10-17 | The AV page runs `caifudeguo/av-ui/src/generated/av-depot-precise.ts`, a mechanically generated copy of the dcc29a6 core `src/calculators/av-depot.ts` in which only `depotPair()` returns raw numbers instead of formatted strings (generator `caifudeguo/av-ui/scripts/precise-core.mjs`; `pnpm run check:core` fails if the copy is stale).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 2026-10-18 | Stage 3 (chore): Node pinned to 22.14.0 (`.nvmrc`, `engines` as a hint only, CI `node-version-file: .nvmrc`). `wp:zip` stops unless the running Node is v22.14.0 (`--allow-node-mismatch` overrides; SOURCE.txt records the actual Node/pnpm version). **Recommended** zip build (verified): `COREPACK_HOME=$HOME/.cache/corepack npx -y -p node@22.14.0 node caifudeguo/wp-plugin/build-zip.mjs`. Alternative: `nvm use && pnpm run wp:zip`. Do not rely on `/exec-daemon/node`: it is not guaranteed to be 22.14.0 (after a box restart it was v22.23.3), and build-zip stops on such a mismatch by design. `src/` unchanged.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 2026-10-18 | Stage 3: comparison of savings amounts in `caifudeguo/av-ui/` (`src/compare.ts`, `src/cmp3.ts`, `src/chart.ts`): table + inline-SVG chart for 12 fixed amounts plus the user's amount, one full core run each; Förderung row in the main result; untouched kid rows are not calculated; narrow-screen error banner. Rules with line numbers in `caifudeguo/av-ui/RULES.md` („Stage 3“). `src/` unchanged. **Build box:** build the release zip only with the command in the row above (`COREPACK_HOME=$HOME/.cache/corepack npx -y -p node@22.14.0 node caifudeguo/wp-plugin/build-zip.mjs`). For tests and lint use the same Node: `COREPACK_HOME=$HOME/.cache/corepack npx -y -p node@22.14.0 bash -c 'pnpm install --frozen-lockfile && pnpm vitest run'`. |
-
-The AV-Depot calculator is also published on GitHub Pages (no WordPress required):
-<https://dich-pixel.github.io/caifudeguo-calculators/av-depot/>.
+| 2026-10-22 | Stage 4 (AV-Depot 0.2.0): single filing only (no Zusammenveranlagung); footnotes and spouse-eligibility (mittelbar zulageberechtigt) notes; comparison layout fixes. `src/` unchanged. |
+| 2026-10-22 | Stage 5 (AV-Depot 0.3.0): relative difference line on the chart (right axis, %); early-withdrawal (schädliche Verwendung) comparison layer (not part of the Finanzfluss core). `src/` unchanged. |
+| 2026-10-24 | AV-Depot 0.3.1: version bump only. |
+| 2026-10-29 | AV-Depot 0.3.2: chart always visible; details collapsed; iframe height still updates when scripts are delayed (for example WP Rocket Delay JavaScript). |
+| 2026-10-31 | AV-Depot 0.3.3: default Basiszins 3,2 %; retirement taxable income defaults to 50 % of savings-phase income and can be restored. |
+| 2026-11-26 | 买房 vs 租房 calculator 1.0.0 (`caifudeguo/buy-vs-rent/`): new WordPress plugin `caifu-buy-vs-rent` (shortcode `[caifu_buy_vs_rent]`). Deterministic model, scenario matrix, Monte Carlo, Chinese/German UI, admin defaults, Gutenberg block. Original work, not derived from finanzfluss/calculators. Upstream `src/` unchanged. |
+| 2026-11-28 | Publish the AV-Depot UI on GitHub Pages: <https://dich-pixel.github.io/caifudeguo-calculators/av-depot/> (workflow `.github/workflows/pages.yml`, `pnpm run av:build`). |
+| 2026-11-28 | AV-Depot: Chinese / pure-German language toggle. `?lang=de` or `?lang=zh` wins; otherwise Chinese. No browser storage. Shortcode `[caifudeguo_av_depot]` accepts `lang`. |
+| 2026-12-03 | AV-Depot 0.4.0: version bump recording the language toggle and GitHub Pages deployment. Plugin zip `caifudeguo-av-depot-0.4.0-893bdba.zip`. Calculation core unchanged. |
 
 ---
 

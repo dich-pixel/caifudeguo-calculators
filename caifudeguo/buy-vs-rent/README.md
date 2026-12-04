@@ -1,6 +1,10 @@
 # caifu 买房 vs 租房计算器
 
-WordPress 插件 `caifu-buy-vs-rent`，短代码 `[caifu_buy_vs_rent]`。计算核心是与界面无关的纯 TypeScript 模块，按 `PRD_WordPress_买房vs租房计算器.md`（v1.0）实现。
+WordPress 插件 `caifu-buy-vs-rent`，短代码 `[caifu_buy_vs_rent]`，也提供 Gutenberg 区块「买房 vs 租房」。计算核心是与界面无关的纯 TypeScript 模块，按 `PRD_WordPress_买房vs租房计算器.md`（v1.0）实现。中文界面，可切换德语。本计算器为 caifudeguo.de 新写，不是 finanzfluss/calculators 的派生作品，许可证 AGPL-3.0。
+
+正式版 **1.0.0**（GitHub Release [buy-vs-rent-v1.0.0](https://github.com/dich-pixel/caifudeguo-calculators/releases/tag/buy-vs-rent-v1.0.0)，插件包 `caifu-buy-vs-rent-1.0.0-7708bd2.zip`）。功能包括确定性模型、情景矩阵、蒙特卡洛、后台默认值（设置 → 买房 vs 租房）和分享链接。目前只以 WordPress 插件发布，不在 GitHub Pages 上提供。
+
+安装：在 WordPress 后台「插件 → 安装插件 → 上传插件」上传上述 ZIP 并启用，然后在页面中放入短代码或区块。短代码可选属性见插件 [`plugin/readme.txt`](./plugin/readme.txt)。
 
 ## 开发
 
