@@ -1,0 +1,24 @@
+# caifu 丐版财富自由计算器
+
+WordPress 插件 `caifu-gaiban`，短代码 `[caifu_gaiban]`。重做 caifudeguo.de 文章「德国丐版财富自由退休指南」里原有的计算器：**输入和计算逻辑与原计算器完全一致**，只改呈现。中文界面，可切换德语。许可证 AGPL-3.0。
+
+## 和原计算器的关系
+
+- 计算核心 `src/core/calc.ts` 是纯函数，逐步复刻原页面的 `berechneAlles()`，包括 `parseFloat(x) || 默认值` 的兜底、`n = 自愿退休年龄 − 目前年龄 + 1`、de-DE 取整格式。
+- 唯一新增的输入：Rentenwert（原来写死 37.6）。默认 37,6，空白或 0 也按 37,6 算，结果与原计算器相同。
+- `test/fixtures/original-inline.js` 是原页面脚本的逐字副本（2026-12-13 抓取），`test/golden.test.ts` 在假 DOM 里直接运行它，与新核心比对：
+  - 30 000 组随机输入（含空白、0、负数、超范围、小数、极大值），13 个显示字段逐字比对；
+  - 60 000 组随机输入，9 个数值用 `Object.is` 比对 `fixtures/orig_logic.js`；
+  - 年龄全网格 18–64 × 40–66 × 5 个法定退休年龄。
+- 新增的呈现（不改变结果）：步骤自动带入（可手动覆盖，「恢复自动」）、兜底提示、软警告、代入计算过程、逐年余额图和明细、情景对比、中文/德语切换、深色模式、读屏播报。
+
+## 开发
+
+```bash
+pnpm run gb:test      # golden + extras tests
+pnpm run gb:dev       # http://127.0.0.1:4179/
+pnpm run gb:build && pnpm run gb:preview
+pnpm run gb:zip -- --out /path/to/dir   # Node 22.14.0, clean tree
+```
+
+合并到 `caifudeguo/main` 后，GitHub Pages 预览在 `/gaiban/`（例如 `https://dich-pixel.github.io/caifudeguo-calculators/gaiban/`）。

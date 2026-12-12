@@ -1,0 +1,28 @@
+=== caifu 丐版财富自由计算器 ===
+Contributors: caifudeguo
+Tags: calculator, retirement, chinese
+Requires at least: 5.8
+Tested up to: 6.8
+Requires PHP: 7.4
+Stable tag: 0.1.0
+License: AGPL-3.0-only
+License URI: https://www.gnu.org/licenses/agpl-3.0.html
+
+丐版财富自由（提前退休）计算器，中文界面，可切换德语。
+
+== Description ==
+
+* 短代码：`[caifu_gaiban]`，可选属性 `height`（初始高度，像素，默认 3600）、`title`（iframe 的无障碍标题）、`lang`（`zh` 或 `de`）。
+* 计算器以 iframe 显示（插件目录 `app/index.html`），全部在浏览器里计算：不上传数据、不用 cookie、不写 localStorage/sessionStorage、不加载第三方资源。
+* 计算逻辑与 caifudeguo.de 文章「德国丐版财富自由退休指南」里原来的计算器完全一致（golden test：数万组输入逐字段比对）。唯一新增的输入是 Rentenwert（默认 37,6，与原计算器相同）。
+* 高度自适应：embed.js 只接受来自本插件 iframe、且 origin 与 iframe 地址一致的高度消息。embed.js 自动排除在 WP Rocket「延迟 JavaScript」之外。
+* 不建数据表、不存任何选项。
+
+== License ==
+
+GNU Affero General Public License v3.0 (AGPL-3.0-only)。对应源代码见 SOURCE.txt 和插件内 source/ 文件夹。
+
+== Changelog ==
+
+= 0.1.0 =
+* 第一版：重做原文章里的计算器（输入和逻辑不变）；Rentenwert 可填写；步骤自动带入（可手动覆盖）；代入计算过程；逐年余额图和明细；情景对比；中文/德语切换；深色模式；读屏播报。
