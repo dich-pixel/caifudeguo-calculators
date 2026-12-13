@@ -127,7 +127,9 @@ describe('follow-up: x ticks the summary names are always visible (stage 4 chart
   })
 })
 
-describe('(5) right title margin, 2-decimal %, 375 px spacing', () => {
+// explicit generous timeout: the cmp3 chart layout (placeLabels search) is slow at some widths, and CI runners
+// can be ~2x slower than a quiet machine, which pushed the 375 px case past the default 5000 ms
+describe('(5) right title margin, 2-decimal %, 375 px spacing', { timeout: 30000 }, () => {
   // follow-up: ≥ 8 px from the right edge and clear of the right tick labels, both charts. Browser-calibrated
   // (Chromium, 2026-10-23): rotate(90) glyphs reach ≈ 13 px right of the baseline and ≈ 4 px left of it.
   const titleChecks = (svg, w) => {
@@ -137,13 +139,20 @@ describe('(5) right title margin, 2-decimal %, 375 px spacing', () => {
     for (const r of all(byTestId(svg, 'chart-axis-right')[0], x => x.tag === 'text'))
       expect(cx - 4 - (Number(r.attrs.x) + est(r.textContent)), `${r.textContent} @ ${w}`).toBeGreaterThanOrEqual(4)
   }
+  // The sweep rows depend only on the amount, not on the chart width, so compute them once per amount and reuse
+  // them for every width (identical results: the sweep cache only stores core runs for the same other inputs).
+  // Without this each case redid 3 cold sweeps (~1 s) on top of the slow label layout at 375 px.
+  const rowsByAmount = new Map()
+  const rowsFor = (amount) => {
+    if (!rowsByAmount.has(amount))
+      rowsByAmount.set(amount, sweep(form({ savingsRate: amount }), undefined, { today: TODAY }).rows)
+    return rowsByAmount.get(amount)
+  }
   it.each([320, 375, 800, 1280])('right title ≥ 8 px from the edge, no tick overlap, cmp3 chart %i px', async (w) => {
     const { drawChart, RIGHT_TITLE_INSET } = await import('../src/chart')
     expect(RIGHT_TITLE_INSET).toBeGreaterThanOrEqual(21)
-    for (const amount of ['300', '1.800', '6.840']) {
-      clearSweepCache()
-      titleChecks(drawChart(sweep(form({ savingsRate: amount }), undefined, { today: TODAY }).rows, w), w)
-    }
+    for (const amount of ['300', '1.800', '6.840'])
+      titleChecks(drawChart(rowsFor(amount), w), w)
   })
   it.each([320, 375, 800, 1280])('right title ≥ 8 px from the edge, no tick overlap, early-exit chart %i px', async (w) => {
     const { drawEarlyChart } = await import('../src/early-exit-view')
