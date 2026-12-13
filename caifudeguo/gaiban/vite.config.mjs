@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
+import { stamp } from './scripts/asset-version.mjs'
 
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
@@ -18,6 +19,14 @@ export default defineConfig({
       },
     },
   },
+  plugins: [
+    {
+      name: 'stamp-asset-version',
+      closeBundle() {
+        stamp(fileURLToPath(new URL('./dist', import.meta.url)))
+      },
+    },
+  ],
   server: { port: 4179, strictPort: true },
   preview: { port: 4179, strictPort: true },
 })
