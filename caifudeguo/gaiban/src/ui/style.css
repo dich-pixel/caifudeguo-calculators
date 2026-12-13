@@ -73,8 +73,9 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px 
 .gb-s-row span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .gb-s-row.total { border-bottom: 0; font-size: 18px; font-weight: 700; }
 .gb-s-row.total span:last-child { color: var(--gb-accent); }
-.gb-svg { width: 100%; height: auto; display: block; }
-.gb-axis { font-size: 13px; fill: var(--gb-muted); }
+.gb-svg { display: block; max-width: 100%; }
+.gb-chart { width: 100%; }
+.gb-axis { font-size: 12px; fill: var(--gb-muted); }
 .gb-grid-line { stroke: var(--gb-line); stroke-width: 1; }
 .gb-phase-line { stroke: var(--gb-muted); stroke-dasharray: 4 3; }
 .gb-bar-a { fill: var(--gb-a); }

@@ -27,4 +27,7 @@ jobs:
       - run: pnpm vitest run
       - run: pnpm run av:build
       - run: pnpm run gb:build
+      - run: pnpm run gb:chart-check
+        env:
+          CHROME: /usr/bin/google-chrome
       - run: git diff --exit-code dcc29a69bdd8a3943d092e4c86ad42bff2767e1a -- src

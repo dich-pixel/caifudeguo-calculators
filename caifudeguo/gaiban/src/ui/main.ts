@@ -197,7 +197,26 @@ function worked(r: Result): Record<string, string> {
   return out
 }
 
+let lastChart: Result | null = null
+let chartWidth = 0
+let measureCtx: CanvasRenderingContext2D | null = null
+
+/** Width in CSS px of a text drawn at 12px in the chart font. */
+function textWidth(text: string): number {
+  measureCtx ??= document.createElement('canvas').getContext('2d')
+  if (!measureCtx)
+    return text.length * 7.5
+  measureCtx.font = `12px ${  getComputedStyle(document.body).fontFamily}`
+  return measureCtx.measureText(text).width
+}
+
+/**
+ * Chart drawn in CSS pixels (viewBox = rendered size), so every text is at least 12px on screen
+ * at any width. Stage labels on top never leave the SVG: they are anchored to their side of the
+ * phase line, and if they would not fit there they move to two lines (wording unchanged).
+ */
 function renderChart(r: Result): void {
+  lastChart = r
   const c = refs.chart
   c.textContent = ''
   const rows = yearlyBalances(r)
@@ -205,39 +224,66 @@ function renderChart(r: Result): void {
     c.append(h('p', { class: 'gb-desc', text: d.chartNA }))
     return
   }
-  const W = 720
-  const H = 300
-  const L = 64
-  const B = 36
-  const T = 24
+  const cw = c.clientWidth || 320
+  chartWidth = cw
+  const W = Math.max(200, Math.floor(cw))
+  const FS = 12
+  const LINE = 16
+  const gapStart = rows.findIndex(x => x.phase === 'gap')
+  const L = Math.ceil(Math.max(textWidth('0000k'), textWidth(d.chartAge)) + 10)
+  const R = 6
+  const B = 22 + LINE
+  let topLines = gapStart > 0 ? 1 : 0
+  let twoLines = false
+  const gx = gapStart > 0 ? L + gapStart * ((W - L - R) / rows.length) : 0
+  if (gapStart > 0 && (textWidth(d.chartSave) > gx - 6 || textWidth(d.chartGap) > W - 6 - gx)) {
+    twoLines = true
+    topLines = 2
+  }
+  const step = (W - L - R) / rows.length
+  const T = 14 + topLines * LINE
+  const H = T + 240 + B
   const max = Math.max(1, ...rows.map(x => Math.max(0, x.a) + Math.max(0, x.b)))
-  const step = (W - L - 8) / rows.length
   const bw = Math.max(1, step * 0.8)
   const y = (v: number): number => T + (H - T - B) * (1 - v / max)
-  const svg = s('svg', { 'viewBox': `0 0 ${W} ${H}`, 'role': 'img', 'aria-label': tpl(d.chartAria, { from: rows[0]!.age, to: rows.at(-1)!.age, max: fmt(max) }), 'class': 'gb-svg' })
+  const svg = s('svg', { 'viewBox': `0 0 ${  W  } ${  H}`, 'width': W, 'height': H, 'role': 'img', 'aria-label': tpl(d.chartAria, { from: rows[0]!.age, to: rows.at(-1)!.age, max: fmt(max) }), 'class': 'gb-svg' })
   for (let i = 0; i <= 4; i++) {
     const v = (max * i) / 4
-    svg.append(s('line', { x1: L, x2: W - 4, y1: y(v), y2: y(v), class: 'gb-grid-line' }))
+    svg.append(s('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'gb-grid-line' }))
     svg.append(s('text', { 'x': L - 6, 'y': y(v) + 4, 'text-anchor': 'end', 'class': 'gb-axis' }, fmt(Math.round(v / 1000)) + (i ? 'k' : '')))
   }
-  const labelEvery = Math.max(1, Math.ceil(rows.length / 10))
+  // x labels: thin them out so neighbours never overlap; the last one is always shown.
+  const labelW = Math.max(...rows.map(x => textWidth(String(x.age)))) + 6
+  const labelEvery = Math.max(1, Math.ceil(labelW / Math.max(1, step)))
+  const last = rows.length - 1
   rows.forEach((row, i) => {
     const x = L + i * step + (step - bw) / 2
     const a = Math.max(0, row.a)
     const b = Math.max(0, row.b)
     svg.append(s('rect', { x, width: bw, y: y(a), height: y(0) - y(a), class: 'gb-bar-a' }))
     svg.append(s('rect', { x, width: bw, y: y(a + b), height: y(a) - y(a + b), class: 'gb-bar-b' }))
-    if (i % labelEvery === 0 || i === rows.length - 1)
-      svg.append(s('text', { 'x': x + bw / 2, 'y': H - B + 16, 'text-anchor': 'middle', 'class': 'gb-axis' }, String(row.age)))
+    const isLast = i === last
+    const nearLast = !isLast && (last - i) * step < labelW
+    if ((i % labelEvery === 0 && !nearLast) || isLast) {
+      const cx = x + bw / 2
+      const half = textWidth(String(row.age)) / 2
+      const tx = Math.min(Math.max(cx, half + 1), W - half - 1)
+      svg.append(s('text', { 'x': tx, 'y': H - B + 16, 'text-anchor': 'middle', 'class': 'gb-axis' }, String(row.age)))
+    }
   })
-  const gapStart = rows.findIndex(x => x.phase === 'gap')
   if (gapStart > 0) {
-    const gx = L + gapStart * step
-    svg.append(s('line', { x1: gx, x2: gx, y1: T - 8, y2: H - B, class: 'gb-phase-line' }))
-    svg.append(s('text', { 'x': gx - 4, 'y': T - 10, 'text-anchor': 'end', 'class': 'gb-axis' }, d.chartSave))
-    svg.append(s('text', { x: gx + 4, y: T - 10, class: 'gb-axis' }, d.chartGap))
+    svg.append(s('line', { x1: gx, x2: gx, y1: T - 6, y2: H - B, class: 'gb-phase-line' }))
+    const y1 = 14 + FS - 2
+    if (!twoLines) {
+      svg.append(s('text', { 'x': gx - 4, 'y': y1, 'text-anchor': 'end', 'class': 'gb-axis' }, d.chartSave))
+      svg.append(s('text', { x: gx + 4, y: y1, class: 'gb-axis' }, d.chartGap))
+    }
+    else {
+      svg.append(s('text', { x: 2, y: y1, class: 'gb-axis' }, d.chartSave))
+      svg.append(s('text', { 'x': W - 2, 'y': y1 + LINE, 'text-anchor': 'end', 'class': 'gb-axis' }, d.chartGap))
+    }
   }
-  svg.append(s('text', { 'x': W - 4, 'y': H - 4, 'text-anchor': 'end', 'class': 'gb-axis' }, d.chartAge))
+  svg.append(s('text', { 'x': W - 2, 'y': H - 4, 'text-anchor': 'end', 'class': 'gb-axis' }, d.chartAge))
   const legend = h('div', { class: 'gb-legend' }, h('span', { class: 'gb-key a' }), d.chartA, h('span', { class: 'gb-key b' }), d.chartB)
   const table = h('table', { class: 'gb-table' }, h('thead', {}, h('tr', {}, ...d.tableCols.map(t => h('th', { scope: 'col', text: t })))))
   const tb = h('tbody')
@@ -325,3 +371,14 @@ function update(initial = false): void {
 
 build()
 startHeightReporting()
+if (typeof ResizeObserver !== 'undefined') {
+  let t: number | undefined
+  new ResizeObserver(() => {
+    const w = refs.chart.clientWidth
+    if (lastChart && w > 0 && w !== chartWidth) {
+      window.clearTimeout(t)
+      t = window.setTimeout(() => { if (lastChart) renderChart(lastChart) }, 50)
+    }
+  }).observe(refs.chart)
+}
+document.fonts?.ready.then(() => { if (lastChart) renderChart(lastChart) })
