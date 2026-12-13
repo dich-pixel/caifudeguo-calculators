@@ -17,7 +17,7 @@ Copyright of the original code: Finflow GmbH and the upstream contributors.
 
 Branch `caifudeguo/main` holds all changes; `main` mirrors upstream.
 
-This fork currently ships two calculators for [caifudeguo.de](https://www.caifudeguo.de/). 本 fork 目前提供下面两个计算器。
+This fork currently ships three calculators for [caifudeguo.de](https://www.caifudeguo.de/). 本 fork 目前提供下面三个计算器。GitHub Pages 首页：<https://dich-pixel.github.io/caifudeguo-calculators/>
 
 ### AV-Depot calculator / 养老投资账户计算器（0.4.0）
 
@@ -37,13 +37,17 @@ GitHub Release: [av-depot-v0.4.0](https://github.com/dich-pixel/caifudeguo-calcu
 
 ### 买房 vs 租房计算器（1.0.0）
 
-WordPress plugin `caifu-buy-vs-rent`，短代码 `[caifu_buy_vs_rent]`，也提供 Gutenberg 区块。中文界面，可切换德语。这是为 caifudeguo.de 新写的计算器，**不是** finanzfluss/calculators 的派生作品。目前只以 WordPress 插件发布，不在 GitHub Pages 上提供。
+WordPress plugin `caifu-buy-vs-rent`，短代码 `[caifu_buy_vs_rent]`，也提供 Gutenberg 区块。中文界面，可切换德语。这是为 caifudeguo.de 新写的计算器，**不是** finanzfluss/calculators 的派生作品。目前只以 WordPress 插件发布，没有网页版（不在 GitHub Pages 上提供）。
 
 开发、打包和测试接口见 [`caifudeguo/buy-vs-rent/README.md`](./caifudeguo/buy-vs-rent/README.md)。GitHub Release: [buy-vs-rent-v1.0.0](https://github.com/dich-pixel/caifudeguo-calculators/releases/tag/buy-vs-rent-v1.0.0)，插件包 `caifu-buy-vs-rent-1.0.0-7708bd2.zip`。
 
 ### 丐版财富自由计算器（0.1.1）
 
-WordPress 插件 `caifu-gaiban`，短代码 `[caifu_gaiban]`。重做文章「德国丐版财富自由退休指南」里的计算器，输入和计算逻辑与原计算器一致（golden test 在 CI 中比对原页面脚本），新增可填写的 Rentenwert（默认 37,6）、步骤自动带入、代入过程、逐年余额图、情景对比和中文/德语切换。合并后 GitHub Pages 预览在 `/gaiban/`。详见 [`caifudeguo/gaiban/README.md`](./caifudeguo/gaiban/README.md)。
+WordPress 插件 `caifu-gaiban`，短代码 `[caifu_gaiban]`。重做文章「德国丐版财富自由退休指南」里的计算器，输入和计算逻辑与原计算器一致（golden test 在 CI 中比对原页面脚本），新增可填写的 Rentenwert（默认 37,6）、步骤自动带入、代入过程、逐年余额图、情景对比和中文/德语切换。网页版（GitHub Pages，无需 WordPress）：
+
+<https://dich-pixel.github.io/caifudeguo-calculators/gaiban/>
+
+最新发布版 **0.1.1**（GitHub Release [caifu-gaiban-v0.1.1](https://github.com/dich-pixel/caifudeguo-calculators/releases/tag/caifu-gaiban-v0.1.1)，插件包 `caifu-gaiban-0.1.1-46e38f0.zip`）。详见 [`caifudeguo/gaiban/README.md`](./caifudeguo/gaiban/README.md)。
 
 ### Change log
 
