@@ -64,6 +64,7 @@
     "gb:preview": "vite preview --config caifudeguo/gaiban/vite.config.mjs",
     "gb:test": "vitest run caifudeguo/gaiban",
     "gb:zip": "node caifudeguo/gaiban/scripts/build-zip.mjs",
+    "gb:chart-check": "node caifudeguo/gaiban/scripts/chart-check.mjs",
     "bvr:php-test": "php caifudeguo/buy-vs-rent/plugin/tests/sanitize-defaults.test.php && php caifudeguo/buy-vs-rent/plugin/tests/rocket-exclusions.test.php"
   },
   "peerDependencies": {

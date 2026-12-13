@@ -4,7 +4,7 @@ Tags: calculator, retirement, chinese
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: AGPL-3.0-only
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
 
@@ -23,6 +23,10 @@ License URI: https://www.gnu.org/licenses/agpl-3.0.html
 GNU Affero General Public License v3.0 (AGPL-3.0-only)。对应源代码见 SOURCE.txt 和插件内 source/ 文件夹。
 
 == Changelog ==
+
+= 0.1.1 =
+* 图表：坐标轴和阶段标注的文字在任何屏幕宽度下都至少 12px（按实际渲染尺寸）。
+* 图表：顶部阶段标注不再被右侧裁切（中文、德语，包括 18/66/75 等边界情况）；空间不够时分两行显示，文字内容不变。
 
 = 0.1.0 =
 * 第一版：重做原文章里的计算器（输入和逻辑不变）；Rentenwert 可填写；步骤自动带入（可手动覆盖）；代入计算过程；逐年余额图和明细；情景对比；中文/德语切换；深色模式；读屏播报。

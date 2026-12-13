@@ -22,3 +22,9 @@ pnpm run gb:zip -- --out /path/to/dir   # Node 22.14.0, clean tree
 ```
 
 合并到 `caifudeguo/main` 后，GitHub Pages 预览在 `/gaiban/`（例如 `https://dich-pixel.github.io/caifudeguo-calculators/gaiban/`）。
+
+## 0.1.1
+
+只改图表显示：文字至少 12px（按实际渲染尺寸），顶部阶段标注不再裁切。计算逻辑、输入、默认值和文字内容不变。
+
+图表检查：`pnpm run gb:build && pnpm run gb:chart-check`（需要 Chrome，可用 CHROME= 指定）。
