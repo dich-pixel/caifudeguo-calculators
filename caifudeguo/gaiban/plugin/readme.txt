@@ -4,7 +4,7 @@ Tags: calculator, retirement, chinese
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.1.3
+Stable tag: 0.1.4
 License: AGPL-3.0-only
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
 
@@ -23,6 +23,10 @@ License URI: https://www.gnu.org/licenses/agpl-3.0.html
 GNU Affero General Public License v3.0 (AGPL-3.0-only)。对应源代码见 SOURCE.txt 和插件内 source/ 文件夹。
 
 == Changelog ==
+
+= 0.1.4 =
+* 情景对比：第 5 步手动修改基金后，其他情景格按手动值等比例换算；自动带入时结果与 0.1.3 相同。
+* 修复：每年取出的比例有两位小数（如 7,16）时，没有格子被标为「当前」。
 
 = 0.1.3 =
 * 修复：第 5 步手动修改基金A/基金B后，情景对比表中「当前」格与结果总览不一致。现在「当前」格使用第 5 步实际使用的值；其他情景格不变。

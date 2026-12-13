@@ -41,7 +41,7 @@ WordPress plugin `caifu-buy-vs-rent`，短代码 `[caifu_buy_vs_rent]`，也提�
 
 开发、打包和测试接口见 [`caifudeguo/buy-vs-rent/README.md`](./caifudeguo/buy-vs-rent/README.md)。GitHub Release: [buy-vs-rent-v1.0.0](https://github.com/dich-pixel/caifudeguo-calculators/releases/tag/buy-vs-rent-v1.0.0)，插件包 `caifu-buy-vs-rent-1.0.0-7708bd2.zip`。
 
-### 丐版财富自由计算器（0.1.3）
+### 丐版财富自由计算器（0.1.4）
 
 WordPress 插件 `caifu-gaiban`，短代码 `[caifu_gaiban]`。重做文章「德国丐版财富自由退休指南」里的计算器，输入和计算逻辑与原计算器一致（golden test 在 CI 中比对原页面脚本），新增可填写的 Rentenwert（默认 37,6）、步骤自动带入、代入过程、逐年余额图、情景对比和中文/德语切换。网页版（GitHub Pages，无需 WordPress）：
 
