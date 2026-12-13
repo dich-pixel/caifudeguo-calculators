@@ -21,7 +21,9 @@ pnpm run gb:build && pnpm run gb:preview
 pnpm run gb:zip -- --out /path/to/dir   # Node 22.14.0, clean tree
 ```
 
-合并到 `caifudeguo/main` 后，GitHub Pages 预览在 `/gaiban/`（例如 `https://dich-pixel.github.io/caifudeguo-calculators/gaiban/`）。
+网页版（GitHub Pages，无需 WordPress）：<https://dich-pixel.github.io/caifudeguo-calculators/gaiban/>（随 `caifudeguo/main` 的推送更新）。
+
+最新发布版 **0.1.1**（GitHub Release [caifu-gaiban-v0.1.1](https://github.com/dich-pixel/caifudeguo-calculators/releases/tag/caifu-gaiban-v0.1.1)，插件包 `caifu-gaiban-0.1.1-46e38f0.zip`）。
 
 ## 0.1.1
 
