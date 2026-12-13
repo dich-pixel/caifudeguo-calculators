@@ -27,10 +27,13 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run av:build
+      - run: pnpm run gb:build
       - name: Assemble Pages site
         run: |
           mkdir -p _site/av-depot
           cp -a caifudeguo/av-ui/dist/. _site/av-depot/
+          mkdir -p _site/gaiban
+          cp -a caifudeguo/gaiban/dist/. _site/gaiban/
           cp caifudeguo/pages/index.html _site/index.html
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
