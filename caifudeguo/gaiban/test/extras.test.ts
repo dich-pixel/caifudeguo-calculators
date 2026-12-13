@@ -55,4 +55,37 @@ describe('extras (presentation only)', () => {
     expect(late4.fondsA).toBe(2500 * 12 * 7)
     expect(late4.fondsB).toBeCloseTo(620 * 12 / 0.04, 6)
   })
+
+  it('p4-4: manual step-5 Fonds A/B: current cell equals the overview, other cells unchanged', () => {
+    const auto = applyLinks(defaultInputs(), all)
+    const before = scenarios(auto)
+    const manual = { ...auto, fondsA_val: '100000', fondsB_val: '50000' }
+    const overview = compute(manual)
+    const sc = scenarios(manual)
+    const cur = sc.cells.find(c => c.current)!
+    expect(cur.total).toBe(overview.total)
+    expect(cur.fondsA).toBe(overview.fA)
+    expect(cur.fondsB).toBe(overview.fB)
+    expect(cur.fondsA).toBe(100000)
+    expect(cur.fondsB).toBe(50000)
+    // the overview differs from the value derived from steps 1 and 4 (the old bug)
+    const derived = before.cells.find(c => c.current)!
+    expect(cur.total).not.toBe(derived.total)
+    // other cells are identical to the auto case
+    for (const cell of sc.cells.filter(c => !c.current))
+      expect(cell).toEqual(before.cells.find(c => c.age === cell.age && c.rate === cell.rate))
+  })
+
+  it('p4-4: manual edit of only Fonds B, and auto case still equals the overview', () => {
+    const auto = applyLinks(defaultInputs(), all)
+    const onlyB = { ...auto, fondsB_val: '300000' }
+    const curB = scenarios(onlyB).cells.find(c => c.current)!
+    expect(curB.total).toBe(compute(onlyB).total)
+    expect(curB.fondsA).toBe(360000)
+    expect(curB.fondsB).toBe(300000)
+    const curAuto = scenarios(auto).cells.find(c => c.current)!
+    expect(curAuto.total).toBe(compute(auto).total)
+    expect(curAuto.fondsA).toBe(360000)
+    expect(curAuto.fondsB).toBe(248000)
+  })
 })

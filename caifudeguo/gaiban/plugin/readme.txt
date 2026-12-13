@@ -4,7 +4,7 @@ Tags: calculator, retirement, chinese
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.1.2
+Stable tag: 0.1.3
 License: AGPL-3.0-only
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
 
@@ -23,6 +23,9 @@ License URI: https://www.gnu.org/licenses/agpl-3.0.html
 GNU Affero General Public License v3.0 (AGPL-3.0-only)。对应源代码见 SOURCE.txt 和插件内 source/ 文件夹。
 
 == Changelog ==
+
+= 0.1.3 =
+* 修复：第 5 步手动修改基金A/基金B后，情景对比表中「当前」格与结果总览不一致。现在「当前」格使用第 5 步实际使用的值；其他情景格不变。
 
 = 0.1.2 =
 * 缓存：iframe 的 ?v= 改为「插件版本 + index.html、app.js、index.css 的内容哈希」（构建时写入 app/asset-version.txt），资源一变 ?v= 就变；iframe 内的 app.js / index.css 地址也带同样的 ?v=。0.1.0 与 0.1.1 的 ?v= 相同，缓存过的站点可能仍显示旧图表。

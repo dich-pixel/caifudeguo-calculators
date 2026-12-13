@@ -119,7 +119,13 @@ export function scenarios(raw: RawInputs): { ages: number[], rates: number[], ce
     for (const rate of rates) {
       const r1 = compute({ ...raw, fruehrente_alter: String(age), renten_alter: String(base.renteAlter2), entnahmerate: String(rate) })
       const r2 = compute({ ...raw, fruehrente_alter2: String(age), fondsA_val: String(r1.fondsA), fondsB_val: String(r1.fondsB), entnahmerate: String(rate) })
-      cells.push({ age, rate, fondsA: r1.fondsA, fondsB: r1.fondsB, total: r2.total, current: age === age0 && Math.abs(rate - rate0) < 1e-9 })
+      const current = age === age0 && Math.abs(rate - rate0) < 1e-9
+      // P4-4: the current cell shows what the overview shows, i.e. the step-5 values actually used
+      // (manual edits of Fonds A/B included). With auto-filled values these equal r1/r2. Other cells unchanged.
+      if (current)
+        cells.push({ age, rate, fondsA: base.fA, fondsB: base.fB, total: base.total, current })
+      else
+        cells.push({ age, rate, fondsA: r1.fondsA, fondsB: r1.fondsB, total: r2.total, current })
     }
   }
   return { ages, rates, cells }

@@ -34,3 +34,7 @@ pnpm run gb:zip -- --out /path/to/dir   # Node 22.14.0, clean tree
 ## 0.1.2
 
 缓存修复：iframe 的 ?v= 为「插件版本-内容哈希」，构建时写入 app/asset-version.txt；iframe 内 app.js / index.css 的地址带同样的 ?v=。检查：`pnpm run gb:version-check`（CI 中运行）。计算逻辑、输入、默认值、文字和图表布局不变。
+
+## 0.1.3
+
+修复 P4-4：第 5 步手动修改基金A/基金B后，情景对比的「当前」格与结果总览一致。其他情景格、计算逻辑、输入、默认值和文字不变。
