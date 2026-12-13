@@ -28,3 +28,7 @@ pnpm run gb:zip -- --out /path/to/dir   # Node 22.14.0, clean tree
 只改图表显示：文字至少 12px（按实际渲染尺寸），顶部阶段标注不再裁切。计算逻辑、输入、默认值和文字内容不变。
 
 图表检查：`pnpm run gb:build && pnpm run gb:chart-check`（需要 Chrome，可用 CHROME= 指定）。
+
+## 0.1.2
+
+缓存修复：iframe 的 ?v= 为「插件版本-内容哈希」，构建时写入 app/asset-version.txt；iframe 内 app.js / index.css 的地址带同样的 ?v=。检查：`pnpm run gb:version-check`（CI 中运行）。计算逻辑、输入、默认值、文字和图表布局不变。

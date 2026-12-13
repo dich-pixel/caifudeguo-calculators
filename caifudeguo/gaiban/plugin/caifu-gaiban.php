@@ -3,7 +3,7 @@
  * Plugin Name:       caifu 丐版财富自由计算器
  * Plugin URI:        https://github.com/dich-pixel/caifudeguo-calculators
  * Description:       丐版财富自由（提前退休）计算器，中文界面、德语可选。短代码 [caifu_gaiban]。全部在浏览器中计算：不上传输入、不用 cookie、不写浏览器存储、不建数据表、不存选项。
- * Version:           0.1.1
+ * Version:           0.1.2
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Rich Dr (caifudeguo.de)
@@ -25,7 +25,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('CAIFU_GAIBAN_VERSION', '0.1.1');
+define('CAIFU_GAIBAN_VERSION', '0.1.2');
 
 /**
  * Optional extra origins allowed to report the iframe height (filter caifu_gaiban_allowed_origins).
@@ -88,6 +88,39 @@ function caifu_gaiban_file_ver($path)
     }
     $hash = hash_file('sha256', $path);
     return is_string($hash) && $hash !== '' ? substr($hash, 0, 12) : CAIFU_GAIBAN_VERSION;
+}
+
+/**
+ * Cache-busting token for the iframe URL: <plugin version>-<content hash of index.html + app.js + index.css>.
+ * Written at build time into app/asset-version.txt (scripts/asset-version.mjs); the same token is on the
+ * inner asset URLs inside index.html. Falls back to hashing those files only if the file is missing.
+ *
+ * @return string
+ */
+function caifu_gaiban_asset_version()
+{
+    $file = __DIR__ . '/app/asset-version.txt';
+    if (is_file($file)) {
+        $v = trim((string) file_get_contents($file));
+        if (preg_match('/^[0-9A-Za-z._-]{1,64}$/', $v)) {
+            return $v;
+        }
+    }
+    $hash = hash_init('sha256');
+    hash_update($hash, CAIFU_GAIBAN_VERSION);
+    foreach (array('app/index.html', 'app/assets/app.js', 'app/assets/index.css') as $rel) {
+        $path = __DIR__ . '/' . $rel;
+        hash_update($hash, "\0");
+        if (is_file($path)) {
+            $content = (string) file_get_contents($path);
+            if ($rel === 'app/index.html') {
+                $content = (string) preg_replace('/((?:src|href)="\.?\/?assets\/(?:app\.js|index\.css))\?v=[^"]*"/', '$1"', $content);
+            }
+            hash_update($hash, $content);
+        }
+    }
+    hash_update($hash, "\0");
+    return CAIFU_GAIBAN_VERSION . '-' . substr(hash_final($hash), 0, 12);
 }
 
 function caifu_gaiban_register_assets()
@@ -171,7 +204,7 @@ function caifu_gaiban_shortcode($atts)
     }
     wp_enqueue_script('caifu-gaiban-embed');
 
-    $src = add_query_arg('v', caifu_gaiban_file_ver(__DIR__ . '/app/index.html'), plugins_url('app/index.html', __FILE__));
+    $src = add_query_arg('v', caifu_gaiban_asset_version(), plugins_url('app/index.html', __FILE__));
     $lang = is_string($atts['lang']) ? strtolower($atts['lang']) : '';
     if ($lang === 'de' || $lang === 'zh') {
         $src = add_query_arg('lang', $lang, $src);
