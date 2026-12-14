@@ -23,7 +23,7 @@ pnpm run gb:zip -- --out /path/to/dir   # Node 22.14.0, clean tree
 
 网页版（GitHub Pages，无需 WordPress）：<https://dich-pixel.github.io/caifudeguo-calculators/gaiban/>（随 `caifudeguo/main` 的推送更新）。
 
-最新发布版 **0.1.2**（GitHub Release [caifu-gaiban-v0.1.2](https://github.com/dich-pixel/caifudeguo-calculators/releases/tag/caifu-gaiban-v0.1.2)，插件包 `caifu-gaiban-0.1.2-267d8aa.zip`）。
+最新发布版 **0.1.4**（GitHub Release [caifu-gaiban-v0.1.4](https://github.com/dich-pixel/caifudeguo-calculators/releases/tag/caifu-gaiban-v0.1.4)，插件包 `caifu-gaiban-0.1.4-2e03429.zip`）。
 
 ## 0.1.1
 

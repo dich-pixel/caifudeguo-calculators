@@ -47,7 +47,7 @@ WordPress 插件 `caifu-gaiban`，短代码 `[caifu_gaiban]`。重做文章「�
 
 <https://dich-pixel.github.io/caifudeguo-calculators/gaiban/>
 
-最新发布版 **0.1.2**（GitHub Release [caifu-gaiban-v0.1.2](https://github.com/dich-pixel/caifudeguo-calculators/releases/tag/caifu-gaiban-v0.1.2)，插件包 `caifu-gaiban-0.1.2-267d8aa.zip`）。详见 [`caifudeguo/gaiban/README.md`](./caifudeguo/gaiban/README.md)。
+最新发布版 **0.1.4**（GitHub Release [caifu-gaiban-v0.1.4](https://github.com/dich-pixel/caifudeguo-calculators/releases/tag/caifu-gaiban-v0.1.4)，插件包 `caifu-gaiban-0.1.4-2e03429.zip`）。详见 [`caifudeguo/gaiban/README.md`](./caifudeguo/gaiban/README.md)。
 
 ### Change log
 
