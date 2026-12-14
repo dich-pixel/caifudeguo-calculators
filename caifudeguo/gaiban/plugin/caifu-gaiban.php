@@ -3,7 +3,7 @@
  * Plugin Name:       caifu 丐版财富自由计算器
  * Plugin URI:        https://github.com/dich-pixel/caifudeguo-calculators
  * Description:       丐版财富自由（提前退休）计算器，中文界面、德语可选。短代码 [caifu_gaiban]。全部在浏览器中计算：不上传输入、不用 cookie、不写浏览器存储、不建数据表、不存选项。
- * Version:           0.1.2
+ * Version:           0.1.4
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Rich Dr (caifudeguo.de)
@@ -25,7 +25,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('CAIFU_GAIBAN_VERSION', '0.1.2');
+define('CAIFU_GAIBAN_VERSION', '0.1.4');
 
 /**
  * Optional extra origins allowed to report the iframe height (filter caifu_gaiban_allowed_origins).

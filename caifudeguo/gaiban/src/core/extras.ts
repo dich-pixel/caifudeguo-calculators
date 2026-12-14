@@ -106,6 +106,14 @@ export interface ScenarioCell { age: number, rate: number, fondsA: number, fonds
  * Scenario grid: voluntary-retirement age x withdrawal rate. Each cell re-runs the original chain:
  * step 1 (Fonds A from step-1 expenses), step 4 (Fonds B from the step-4 Rentenlücke) and step 5
  * (current age, legal age and return from step 5). Uses compute() only.
+ *
+ * 0.1.3 (P4-4): the current cell shows the step-5 values actually used (= overview).
+ * 0.1.4: the other cells are scaled from those step-5 values:
+ *   Fonds A = current Fonds A x (scenario gap years / current gap years)
+ *   Fonds B = current Fonds B x (current withdrawal rate / scenario withdrawal rate)
+ * While a fund still holds its auto-filled value, the 0.1.3 chain is kept unchanged, so auto-fill
+ * results are bit-identical to 0.1.3. If the current gap is <= 0, the Fonds A ratio is undefined and
+ * Fonds A falls back to the 0.1.3 chain; likewise Fonds B if the current withdrawal rate is <= 0.
  */
 export function scenarios(raw: RawInputs): { ages: number[], rates: number[], cells: ScenarioCell[] } {
   const base = compute(raw)
@@ -113,13 +121,32 @@ export function scenarios(raw: RawInputs): { ages: number[], rates: number[], ce
   const alt = age0 + 5 < base.renteAlter2 ? age0 + 5 : age0 - 5
   const ages = [...new Set([age0, alt])].sort((x, y) => x - y)
   const rate0 = base.entnahmerate * 100
-  const rates = [...new Set([3, 4, Math.round(rate0 * 10) / 10])].sort((x, y) => x - y)
+  // Unrounded rate (0.1.4): with e.g. 7.16 the rounded 7.2 never matched rate0, so no cell was marked current.
+  // Same value as before whenever the input has at most one decimal.
+  const rateCol = Math.round(rate0 * 1e6) / 1e6
+  const rates = [...new Set([3, 4, rateCol])].sort((x, y) => x - y)
+  // Is the step-5 fund still the auto-filled value (rounded to cents, as applyLinks writes it)?
+  const derivedA = base.fondsA
+  const autoA = round2(base.fA) === round2(derivedA)
+  const autoB = round2(base.fB) === round2(base.fondsB)
+  const gap0 = base.renteAlter2 - age0
   const cells: ScenarioCell[] = []
   for (const age of ages) {
     for (const rate of rates) {
       const r1 = compute({ ...raw, fruehrente_alter: String(age), renten_alter: String(base.renteAlter2), entnahmerate: String(rate) })
       const r2 = compute({ ...raw, fruehrente_alter2: String(age), fondsA_val: String(r1.fondsA), fondsB_val: String(r1.fondsB), entnahmerate: String(rate) })
-      cells.push({ age, rate, fondsA: r1.fondsA, fondsB: r1.fondsB, total: r2.total, current: age === age0 && Math.abs(rate - rate0) < 1e-9 })
+      const current = age === age0 && Math.abs(rate - rate0) < 1e-9
+      if (current) {
+        cells.push({ age, rate, fondsA: base.fA, fondsB: base.fB, total: base.total, current })
+        continue
+      }
+      const gap = base.renteAlter2 - age
+      const fA = !autoA && gap0 > 0 ? base.fA * (gap / gap0) : r1.fondsA
+      const fB = !autoB && rate0 > 0 ? base.fB * (rate0 / rate) : r1.fondsB
+      const total = fA === r1.fondsA && fB === r1.fondsB
+        ? r2.total
+        : compute({ ...raw, fruehrente_alter2: String(age), fondsA_val: String(fA), fondsB_val: String(fB), entnahmerate: String(rate) }).total
+      cells.push({ age, rate, fondsA: fA, fondsB: fB, total, current })
     }
   }
   return { ages, rates, cells }
