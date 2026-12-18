@@ -17,7 +17,7 @@ Copyright of the original code: Finflow GmbH and the upstream contributors.
 
 Branch `caifudeguo/main` holds all changes; `main` mirrors upstream.
 
-This fork currently ships four calculators for [caifudeguo.de](https://www.caifudeguo.de/). 本 fork 目前提供下面四个计算器。GitHub Pages 首页：<https://dich-pixel.github.io/caifudeguo-calculators/>
+This fork currently ships five calculators for [caifudeguo.de](https://www.caifudeguo.de/). 本 fork 目前提供下面五个计算器。GitHub Pages 首页：<https://dich-pixel.github.io/caifudeguo-calculators/>
 
 ### AV-Depot calculator / 养老投资账户计算器（0.4.0）
 
@@ -56,6 +56,14 @@ WordPress 插件 `caifu-gaiban`，短代码 `[caifu_gaiban]`。重做文章「�
 <https://dich-pixel.github.io/caifudeguo-calculators/balkonkraftwerk/>
 
 嵌入方式与 `CONFIG` 说明见 [`caifudeguo/balkonkraftwerk/README.md`](./caifudeguo/balkonkraftwerk/README.md)。
+
+### 屋顶太阳能（Photovoltaik）回本计算器（0.1.0）
+
+单文件静态 HTML 计算器（`caifudeguo/rooftop-pv/photovoltaik-rechner.html`，零外部 CDN，支持 WordPress `<iframe>` 自动高度嵌入、顶部 `CONFIG` 配置、中德双语、2026 EEG 阶梯上网电价、全款/贷款、增值税 KUR vs Regelbesteuerung 三方案对比、储能经济性分析、ETF 同口径对比、3×4 敏感性矩阵、分享链接与 CSV 导出）。原创实现，**不是** finanzfluss/calculators 的派生作品。网页版（GitHub Pages，无需 WordPress）：
+
+<https://dich-pixel.github.io/caifudeguo-calculators/rooftop-pv/>
+
+嵌入方式与 `CONFIG` 说明见 [`caifudeguo/rooftop-pv/README.md`](./caifudeguo/rooftop-pv/README.md)。
 
 ### Change log
 

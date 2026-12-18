@@ -1,0 +1,3649 @@
+<!doctype html>
+<!--
+  caifudeguo.de Rooftop PV (Photovoltaik) Payback Calculator v0.1.0.
+  Copyright (C) 2026 Rich Dr (caifudeguo.de). Licensed under AGPL-3.0-only.
+  Self-contained static HTML (zero external CDN, zero browser storage, GDPR compliant).
+-->
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>德国屋顶太阳能（Photovoltaik）回本计算器</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #0f172a;
+  background: #f8fafc;
+  -webkit-font-smoothing: antialiased;
+}
+:root {
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text: #0f172a;
+  --muted: #475569;
+  --primary: #0f6e4b;
+  --primary-hover: #0a573b;
+  --primary-soft: #ecfdf5;
+  --primary-border: #a7f3d0;
+  --accent: #d97706;
+  --accent-soft: #fffbeb;
+  --danger: #b91c1c;
+  --danger-soft: #fef2f2;
+  --danger-border: #fecaca;
+  --warn: #92400e;
+  --warn-soft: #fffbeb;
+  --warn-border: #fde68a;
+  --blue: #1d4ed8;
+  --blue-soft: #eff6ff;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+#caifu-pv-root {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 16px;
+  overflow-x: clip;
+}
+.pv-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.pv-title-wrap h1 {
+  margin: 0 0 4px 0;
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 700;
+  color: #0f172a;
+}
+.pv-subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pv-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+.btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+.btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+.btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+.lang-switch {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--card);
+}
+.lang-switch button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lang-switch button[aria-pressed="true"] {
+  background: var(--primary);
+  color: #ffffff;
+}
+/* Presets */
+.presets-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 54px;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s, background 0.15s;
+}
+.preset-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+.preset-btn.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+.preset-title { font-size: 13px; font-weight: 700; line-height: 1.3; }
+.preset-meta { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+/* Mobile sticky summary bar */
+#sticky-bar {
+  display: none;
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.96);
+  color: #ffffff;
+  padding: 8px 12px;
+  margin: 0 -16px 12px -16px;
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.sticky-grid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.sticky-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sticky-lbl { font-size: 12px; color: #cbd5e1; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sticky-val { font-size: 13px; color: #ffffff; font-weight: 700; white-space: nowrap; }
+/* Main 2-col layout */
+.pv-layout {
+  display: grid;
+  grid-template-columns: minmax(340px, 42%) minmax(0, 58%);
+  gap: 18px;
+  align-items: start;
+}
+.pv-col-left, .pv-col-right {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.card-title {
+  margin: 0 0 12px 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.field.full { grid-column: 1 / -1; }
+.field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.field-hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+input[type="text"], input[type="number"], select {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--text);
+  background: #ffffff;
+  font-family: inherit;
+}
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(15, 110, 75, 0.18);
+}
+.field.has-error input, .field.has-error select {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+.seg-group {
+  display: flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #f8fafc;
+}
+.seg-group button {
+  flex: 1 1 0;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.seg-group button[aria-pressed="true"] {
+  background: var(--primary);
+  color: #ffffff;
+}
+.field label.check-row, .check-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 36px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+}
+.check-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.quick-chips {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.chip-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip-btn:hover, .chip-btn.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+/* Banners */
+.banner-list { display: flex; flex-direction: column; gap: 8px; }
+.banner {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  line-height: 1.45;
+  border: 1px solid transparent;
+}
+.banner-error {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+.banner-warn {
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+  color: var(--warn);
+}
+.banner-info {
+  background: var(--blue-soft);
+  border-color: #bfdbfe;
+  color: #1e40af;
+}
+/* KPI cards */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.kpi-card {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  min-width: 0;
+}
+.kpi-card.highlight {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+}
+.kpi-label {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.kpi-value {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.2;
+}
+.kpi-value.pos { color: var(--primary); }
+.kpi-value.neg { color: var(--danger); }
+.kpi-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+  line-height: 1.35;
+}
+.summary-sentence {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: #f1f5f9;
+  font-size: 13px;
+  color: #1e293b;
+  line-height: 1.5;
+}
+/* Progress bars */
+.energy-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.energy-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 13px;
+  color: #334155;
+  margin-bottom: 4px;
+}
+.energy-meta strong { color: #0f172a; }
+.bar-row { display: flex; flex-direction: column; gap: 4px; }
+.bar-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+}
+.bar-track {
+  height: 12px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+.bar-fill.autarkie { background: linear-gradient(90deg, #0f6e4b, #10b981); }
+.bar-fill.sc { background: linear-gradient(90deg, #d97706, #f59e0b); }
+/* Charts */
+.chart-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+.chart-wrap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex-shrink: 0; }
+/* Tabs */
+.tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+.tab-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tab-btn[aria-selected="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+/* Tables */
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+table.data-table th, table.data-table td {
+  padding: 8px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+table.data-table th:first-child, table.data-table td:first-child {
+  text-align: left;
+}
+table.data-table th {
+  background: #f8fafc;
+  font-weight: 700;
+  color: #334155;
+}
+.badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge-rec { background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); }
+.badge-cur { background: var(--blue-soft); color: var(--blue); border: 1px solid #bfdbfe; }
+/* Sensitivity */
+.sens-cell {
+  text-align: center !important;
+  vertical-align: middle;
+  padding: 8px 6px !important;
+  border: 1px solid var(--border);
+}
+.sens-good { background: #ecfdf5; }
+.sens-mid { background: #fffbeb; }
+.sens-bad { background: #fef2f2; }
+.sens-capped { opacity: 0.65; background: #f1f5f9 !important; }
+.sens-pb { font-weight: 700; font-size: 13px; color: #0f172a; }
+.sens-net { font-size: 12px; color: var(--muted); }
+.sens-cap-tag { font-size: 12px; color: #64748b; }
+/* Battery comparison box */
+.bat-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.disabled-panel {
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 13px;
+  text-align: center;
+}
+/* Collapsible details */
+details.pv-details {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+details.pv-details > summary {
+  list-style: none;
+  min-height: 44px;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+details.pv-details > summary::-webkit-details-marker { display: none; }
+details.pv-details > summary::after {
+  content: "▾";
+  font-size: 14px;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+details.pv-details[open] > summary::after { transform: rotate(180deg); }
+.details-body {
+  padding: 0 16px 16px 16px;
+  border-top: 1px solid var(--border);
+}
+.policy-list {
+  margin: 12px 0 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: #334155;
+}
+.policy-list li { margin-bottom: 8px; line-height: 1.55; }
+.toast {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  z-index: 100;
+  background: #0f172a;
+  color: #ffffff;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(15,23,42,0.2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.toast.show { opacity: 1; }
+.hidden { display: none !important; }
+@media (max-width: 959px) {
+  .pv-layout { grid-template-columns: 1fr; }
+  .presets-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #sticky-bar { display: block; }
+}
+@media (max-width: 520px) {
+  #caifu-pv-root { padding: 12px; }
+  #sticky-bar { margin: 0 -12px 12px -12px; }
+  .field-grid { grid-template-columns: 1fr; }
+  .kpi-grid { grid-template-columns: 1fr; }
+  .bat-metrics { grid-template-columns: 1fr; }
+  .presets-bar { grid-template-columns: 1fr; }
+}
+
+</style>
+</head>
+<body>
+<div id="caifu-pv-root">
+  <!-- Mobile Sticky Summary Bar -->
+  <div id="sticky-bar" role="region" aria-live="polite" aria-label="Summary">
+    <div class="sticky-grid">
+      <div class="sticky-item">
+        <span class="sticky-lbl" id="sticky-pb-lbl">回本</span>
+        <span class="sticky-val" id="sticky-pb-val">—</span>
+      </div>
+      <div class="sticky-item">
+        <span class="sticky-lbl" id="sticky-net-lbl">20年净收益</span>
+        <span class="sticky-val" id="sticky-net-val">—</span>
+      </div>
+      <div class="sticky-item">
+        <span class="sticky-lbl" id="sticky-aut-lbl">自给率</span>
+        <span class="sticky-val" id="sticky-aut-val">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="pv-header">
+    <div class="pv-title-wrap">
+      <h1 id="ui-title">德国屋顶太阳能（Photovoltaik）回本计算器</h1>
+      <p class="pv-subtitle" id="ui-subtitle"></p>
+    </div>
+    <div class="pv-header-actions">
+      <button type="button" class="btn" id="btn-share"></button>
+      <button type="button" class="btn btn-primary" id="btn-csv"></button>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" id="lang-zh" aria-pressed="true">中文</button>
+        <button type="button" id="lang-de" aria-pressed="false">Deutsch</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Presets -->
+  <section class="presets-bar" aria-label="Presets">
+    <button type="button" class="preset-btn" data-preset="P1">
+      <span class="preset-title" id="preset-P1-name"></span>
+      <span class="preset-meta" id="preset-P1-meta"></span>
+    </button>
+    <button type="button" class="preset-btn active" data-preset="P2">
+      <span class="preset-title" id="preset-P2-name"></span>
+      <span class="preset-meta" id="preset-P2-meta"></span>
+    </button>
+    <button type="button" class="preset-btn" data-preset="P3">
+      <span class="preset-title" id="preset-P3-name"></span>
+      <span class="preset-meta" id="preset-P3-meta"></span>
+    </button>
+    <button type="button" class="preset-btn" data-preset="P4">
+      <span class="preset-title" id="preset-P4-name"></span>
+      <span class="preset-meta" id="preset-P4-meta"></span>
+    </button>
+  </section>
+  <div id="p4-note" class="banner banner-info hidden" style="margin-bottom:14px;"></div>
+
+  <!-- Main 2-Column Layout -->
+  <main class="pv-layout">
+    <!-- Left Column: Inputs -->
+    <div class="pv-col-left">
+      <!-- Group 1: System & Cost -->
+      <section class="card">
+        <h2 class="card-title" id="sec1-title"></h2>
+        <div class="field-grid">
+          <div class="field" data-field="kwp">
+            <label for="in-kwp" data-lbl="kwp"></label>
+            <input type="text" inputmode="decimal" id="in-kwp" />
+          </div>
+          <div class="field" data-field="battery_kwh">
+            <label for="in-battery_kwh" data-lbl="battery_kwh"></label>
+            <input type="text" inputmode="decimal" id="in-battery_kwh" />
+          </div>
+          <div class="field" data-field="total_cost_eur">
+            <label for="in-total_cost_eur" data-lbl="total_cost_eur"></label>
+            <input type="text" inputmode="decimal" id="in-total_cost_eur" />
+          </div>
+          <div class="field" data-field="battery_cost_eur" id="wrap-battery_cost_eur">
+            <label for="in-battery_cost_eur" data-lbl="battery_cost_eur"></label>
+            <input type="text" inputmode="decimal" id="in-battery_cost_eur" />
+            <span class="field-hint" id="hint-battery_cost_eur"></span>
+          </div>
+          <div class="field full" data-field="subsidy_eur">
+            <label for="in-subsidy_eur" data-lbl="subsidy_eur"></label>
+            <input type="text" inputmode="decimal" id="in-subsidy_eur" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Group 2: Roof & Yield -->
+      <section class="card">
+        <h2 class="card-title" id="sec2-title"></h2>
+        <div class="field-grid">
+          <div class="field full" data-field="yield_mode">
+            <label data-lbl="yield_mode"></label>
+            <div class="seg-group" id="seg-yield_mode">
+              <button type="button" data-val="auto" aria-pressed="true" id="opt-ym-auto"></button>
+              <button type="button" data-val="manual" aria-pressed="false" id="opt-ym-manual"></button>
+            </div>
+          </div>
+          <div class="field" data-field="region" id="wrap-region">
+            <label for="in-region" data-lbl="region"></label>
+            <select id="in-region">
+              <option value="north"></option>
+              <option value="central"></option>
+              <option value="south"></option>
+            </select>
+          </div>
+          <div class="field" data-field="orientation" id="wrap-orientation">
+            <label for="in-orientation" data-lbl="orientation"></label>
+            <select id="in-orientation">
+              <option value="south"></option>
+              <option value="se_sw"></option>
+              <option value="east_west"></option>
+              <option value="east"></option>
+              <option value="west"></option>
+            </select>
+          </div>
+          <div class="field" data-field="tilt" id="wrap-tilt">
+            <label for="in-tilt" data-lbl="tilt"></label>
+            <select id="in-tilt">
+              <option value="15"></option>
+              <option value="30"></option>
+              <option value="45"></option>
+              <option value="flat"></option>
+            </select>
+          </div>
+          <div class="field" data-field="shading" id="wrap-shading">
+            <label for="in-shading" data-lbl="shading"></label>
+            <select id="in-shading">
+              <option value="none"></option>
+              <option value="light"></option>
+              <option value="heavy"></option>
+            </select>
+          </div>
+          <div class="field full hidden" data-field="manual_yield_kwh" id="wrap-manual_yield_kwh">
+            <label for="in-manual_yield_kwh" data-lbl="manual_yield_kwh"></label>
+            <input type="text" inputmode="decimal" id="in-manual_yield_kwh" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Group 3: Consumption, Tariff & Feed-in -->
+      <section class="card">
+        <h2 class="card-title" id="sec3-title"></h2>
+        <div class="field-grid">
+          <div class="field full" data-field="base_consumption_kwh">
+            <label for="in-base_consumption_kwh" data-lbl="base_consumption_kwh"></label>
+            <input type="text" inputmode="decimal" id="in-base_consumption_kwh" />
+          </div>
+          <div class="field full">
+            <label class="check-row">
+              <input type="checkbox" id="in-has_ev" />
+              <span data-lbl="has_ev"></span>
+            </label>
+          </div>
+          <div class="field full hidden" data-field="ev_consumption_kwh" id="wrap-ev_consumption_kwh">
+            <label for="in-ev_consumption_kwh" data-lbl="ev_consumption_kwh"></label>
+            <input type="text" inputmode="decimal" id="in-ev_consumption_kwh" />
+          </div>
+          <div class="field full">
+            <label class="check-row">
+              <input type="checkbox" id="in-has_heatpump" />
+              <span data-lbl="has_heatpump"></span>
+            </label>
+          </div>
+          <div class="field full hidden" data-field="heatpump_consumption_kwh" id="wrap-heatpump_consumption_kwh">
+            <label for="in-heatpump_consumption_kwh" data-lbl="heatpump_consumption_kwh"></label>
+            <input type="text" inputmode="decimal" id="in-heatpump_consumption_kwh" />
+          </div>
+          <div class="field full" data-field="feed_in_mode">
+            <label data-lbl="feed_in_mode"></label>
+            <div class="seg-group" id="seg-feed_in_mode">
+              <button type="button" data-val="ueberschuss" aria-pressed="true" id="opt-fim-ueb"></button>
+              <button type="button" data-val="voll" aria-pressed="false" id="opt-fim-voll"></button>
+            </div>
+          </div>
+          <div class="field full" data-field="self_consumption_mode" id="wrap-self_consumption_mode">
+            <label data-lbl="self_consumption_mode"></label>
+            <div class="seg-group" id="seg-self_consumption_mode">
+              <button type="button" data-val="auto" aria-pressed="true" id="opt-scm-auto"></button>
+              <button type="button" data-val="manual" aria-pressed="false" id="opt-scm-manual"></button>
+            </div>
+          </div>
+          <div class="field full hidden" data-field="manual_self_consumption_pct" id="wrap-manual_self_consumption_pct">
+            <label for="in-manual_self_consumption_pct" data-lbl="manual_self_consumption_pct"></label>
+            <input type="text" inputmode="decimal" id="in-manual_self_consumption_pct" />
+          </div>
+          <div class="field" data-field="electricity_price_eur">
+            <label for="in-electricity_price_eur" data-lbl="electricity_price_eur"></label>
+            <input type="text" inputmode="decimal" id="in-electricity_price_eur" />
+          </div>
+          <div class="field" data-field="electricity_growth_pct">
+            <label for="in-electricity_growth_pct" data-lbl="electricity_growth_pct"></label>
+            <input type="text" inputmode="decimal" id="in-electricity_growth_pct" />
+          </div>
+          <div class="field" data-field="eeg_rate_override_ct">
+            <label for="in-eeg_rate_override_ct" data-lbl="eeg_rate_override_ct"></label>
+            <input type="text" inputmode="decimal" id="in-eeg_rate_override_ct" />
+            <span class="field-hint" id="hint-eeg_override"></span>
+          </div>
+          <div class="field" data-field="post_eeg_feed_in_eur">
+            <label for="in-post_eeg_feed_in_ct" data-lbl="post_eeg_feed_in_ct"></label>
+            <input type="text" inputmode="decimal" id="in-post_eeg_feed_in_ct" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Group 4: Financing -->
+      <section class="card">
+        <h2 class="card-title" id="sec4-title"></h2>
+        <div class="field-grid">
+          <div class="field full" data-field="financing_mode">
+            <label data-lbl="financing_mode"></label>
+            <div class="seg-group" id="seg-financing_mode">
+              <button type="button" data-val="cash" aria-pressed="true" id="opt-fin-cash"></button>
+              <button type="button" data-val="loan" aria-pressed="false" id="opt-fin-loan"></button>
+            </div>
+          </div>
+          <div class="field full hidden" data-field="down_payment_eur" id="wrap-down_payment_eur">
+            <label for="in-down_payment_eur" data-lbl="down_payment_eur"></label>
+            <input type="text" inputmode="decimal" id="in-down_payment_eur" />
+            <span class="field-hint" id="hint-down_payment"></span>
+          </div>
+          <div class="field hidden" data-field="loan_interest_pct" id="wrap-loan_interest_pct">
+            <label for="in-loan_interest_pct" data-lbl="loan_interest_pct"></label>
+            <input type="text" inputmode="decimal" id="in-loan_interest_pct" />
+            <span class="field-hint" id="hint-loan_interest"></span>
+          </div>
+          <div class="field hidden" data-field="loan_term_years" id="wrap-loan_term_years">
+            <label for="in-loan_term_years" data-lbl="loan_term_years"></label>
+            <input type="text" inputmode="numeric" id="in-loan_term_years" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Group 5: VAT -->
+      <section class="card">
+        <h2 class="card-title" id="sec5-title"></h2>
+        <div class="field-grid">
+          <div class="field full" data-field="vat_mode">
+            <label for="in-vat_mode" data-lbl="vat_mode"></label>
+            <select id="in-vat_mode">
+              <option value="kur"></option>
+              <option value="regel_5y_kur"></option>
+              <option value="regel_full"></option>
+            </select>
+          </div>
+          <div class="field" data-field="purchase_vat_pct">
+            <label for="in-purchase_vat_pct" data-lbl="purchase_vat_pct"></label>
+            <input type="text" inputmode="decimal" id="in-purchase_vat_pct" />
+            <div class="quick-chips">
+              <button type="button" class="chip-btn" data-chip-target="purchase_vat_pct" data-chip-val="0">0 %</button>
+              <button type="button" class="chip-btn" data-chip-target="purchase_vat_pct" data-chip-val="19">19 %</button>
+            </div>
+          </div>
+          <div class="field" data-field="replace_vat_pct">
+            <label for="in-replace_vat_pct" data-lbl="replace_vat_pct"></label>
+            <input type="text" inputmode="decimal" id="in-replace_vat_pct" />
+            <div class="quick-chips">
+              <button type="button" class="chip-btn" data-chip-target="replace_vat_pct" data-chip-val="0">0 %</button>
+              <button type="button" class="chip-btn" data-chip-target="replace_vat_pct" data-chip-val="19">19 %</button>
+            </div>
+          </div>
+          <div class="field full" data-field="opex_vat_eligible_pct">
+            <label for="in-opex_vat_eligible_pct" data-lbl="opex_vat_eligible_pct"></label>
+            <input type="text" inputmode="decimal" id="in-opex_vat_eligible_pct" />
+          </div>
+          <div class="field full" id="wrap-vat_entnahme">
+            <label class="check-row">
+              <input type="checkbox" id="in-vat_entnahme_private" />
+              <span data-lbl="vat_entnahme_private"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Group 6: Advanced Settings (Collapsed by Default) -->
+      <details class="pv-details" id="details-advanced">
+        <summary id="sec6-title"></summary>
+        <div class="details-body">
+          <div class="field-grid" style="margin-top:12px;">
+            <div class="field" data-field="horizon_years">
+              <label for="in-horizon_years" data-lbl="horizon_years"></label>
+              <input type="text" inputmode="numeric" id="in-horizon_years" />
+            </div>
+            <div class="field" data-field="degradation_pct">
+              <label for="in-degradation_pct" data-lbl="degradation_pct"></label>
+              <input type="text" inputmode="decimal" id="in-degradation_pct" />
+            </div>
+            <div class="field" data-field="annual_opex_eur">
+              <label for="in-annual_opex_eur" data-lbl="annual_opex_eur"></label>
+              <input type="text" inputmode="decimal" id="in-annual_opex_eur" />
+              <span class="field-hint" id="hint-opex"></span>
+            </div>
+            <div class="field" data-field="opex_growth_pct">
+              <label for="in-opex_growth_pct" data-lbl="opex_growth_pct"></label>
+              <input type="text" inputmode="decimal" id="in-opex_growth_pct" />
+            </div>
+            <div class="field" data-field="inverter_replace">
+              <label for="in-inverter_replace_year" data-lbl="inverter_replace_year"></label>
+              <input type="text" inputmode="numeric" id="in-inverter_replace_year" />
+            </div>
+            <div class="field" data-field="inverter_replace">
+              <label for="in-inverter_replace_eur" data-lbl="inverter_replace_eur"></label>
+              <input type="text" inputmode="decimal" id="in-inverter_replace_eur" />
+            </div>
+            <div class="field" data-field="battery_replace">
+              <label for="in-battery_replace_year" data-lbl="battery_replace_year"></label>
+              <input type="text" inputmode="numeric" id="in-battery_replace_year" />
+            </div>
+            <div class="field" data-field="battery_replace">
+              <label for="in-battery_replace_eur" data-lbl="battery_replace_eur"></label>
+              <input type="text" inputmode="decimal" id="in-battery_replace_eur" />
+            </div>
+            <div class="field full">
+              <label class="check-row">
+                <input type="checkbox" id="in-compare_etf" />
+                <span data-lbl="compare_etf"></span>
+              </label>
+            </div>
+            <div class="field hidden" data-field="etf" id="wrap-etf_return_pct">
+              <label for="in-etf_return_pct" data-lbl="etf_return_pct"></label>
+              <input type="text" inputmode="decimal" id="in-etf_return_pct" />
+            </div>
+            <div class="field hidden" data-field="etf" id="wrap-etf_basiszins_pct">
+              <label for="in-etf_basiszins_pct" data-lbl="etf_basiszins_pct"></label>
+              <input type="text" inputmode="decimal" id="in-etf_basiszins_pct" />
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- Right Column: Results -->
+    <div class="pv-col-right">
+      <div id="banners-wrap" class="banner-list hidden"></div>
+
+      <!-- KPI Card -->
+      <section class="card" id="kpi-section">
+        <div class="kpi-grid">
+          <div class="kpi-card highlight">
+            <div class="kpi-label" id="kpi-pb-lbl"></div>
+            <div class="kpi-value" id="kpi-pb-val">—</div>
+            <div class="kpi-sub" id="kpi-pb-sub"></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" id="kpi-y1-lbl"></div>
+            <div class="kpi-value" id="kpi-y1-val">—</div>
+            <div class="kpi-sub" id="kpi-y1-sub"></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" id="kpi-net-lbl"></div>
+            <div class="kpi-value" id="kpi-net-val">—</div>
+            <div class="kpi-sub" id="kpi-net-sub"></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" id="kpi-irr-lbl"></div>
+            <div class="kpi-value" id="kpi-irr-val">—</div>
+            <div class="kpi-sub" id="kpi-irr-sub"></div>
+          </div>
+        </div>
+        <div class="summary-sentence" id="summary-sentence"></div>
+      </section>
+
+      <!-- ETF Comparison Box (only when compare_etf is enabled) -->
+      <section class="card hidden" id="etf-section">
+        <h2 class="card-title" id="etf-box-title"></h2>
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+          <div class="kpi-card">
+            <div class="kpi-label" id="etf-pv-lbl"></div>
+            <div class="kpi-value" id="etf-pv-val" style="font-size:18px;">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" id="etf-only-lbl"></div>
+            <div class="kpi-value" id="etf-only-val" style="font-size:18px;">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" id="etf-diff-lbl"></div>
+            <div class="kpi-value" id="etf-diff-val" style="font-size:18px;">—</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Energy Bars -->
+      <section class="card" id="energy-section">
+        <h2 class="card-title" id="energy-title"></h2>
+        <div class="energy-meta" id="energy-meta"></div>
+        <div class="energy-bars">
+          <div class="bar-row">
+            <div class="bar-head">
+              <span id="bar-aut-lbl"></span>
+              <span id="bar-aut-val">0 %</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill autarkie" id="bar-aut-fill" style="width:0%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-head">
+              <span id="bar-sc-lbl"></span>
+              <span id="bar-sc-val">0 %</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill sc" id="bar-sc-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Trend SVG Chart -->
+      <section class="card" id="trend-chart-section">
+        <div class="card-title">
+          <span id="trend-chart-title"></span>
+          <div class="seg-group hidden" id="trend-view-switch" style="max-width:260px;">
+            <button type="button" data-view="etf" aria-pressed="true" id="btn-view-etf"></button>
+            <button type="button" data-view="cash" aria-pressed="false" id="btn-view-cash"></button>
+          </div>
+        </div>
+        <div class="chart-wrap" id="trend-chart-svg"></div>
+        <div class="chart-legend" id="trend-chart-legend"></div>
+      </section>
+
+      <!-- Annual Breakdown SVG Chart -->
+      <section class="card" id="annual-chart-section">
+        <h2 class="card-title" id="annual-chart-title"></h2>
+        <div class="chart-wrap" id="annual-chart-svg"></div>
+        <div class="chart-legend" id="annual-chart-legend"></div>
+      </section>
+
+      <!-- Specialty Tabs: VAT / Battery / Sensitivity -->
+      <section class="card" id="tabs-section">
+        <div class="tabs-bar" role="tablist">
+          <button type="button" class="tab-btn" role="tab" data-tab="vat" aria-selected="true" id="tab-btn-vat"></button>
+          <button type="button" class="tab-btn" role="tab" data-tab="battery" aria-selected="false" id="tab-btn-battery"></button>
+          <button type="button" class="tab-btn" role="tab" data-tab="sensitivity" aria-selected="false" id="tab-btn-sensitivity"></button>
+        </div>
+        <div id="tab-panel-vat" role="tabpanel"></div>
+        <div id="tab-panel-battery" role="tabpanel" class="hidden"></div>
+        <div id="tab-panel-sensitivity" role="tabpanel" class="hidden"></div>
+      </section>
+
+      <!-- Yearly Table (Collapsed by Default) -->
+      <details class="pv-details" id="details-table">
+        <summary id="table-summary"></summary>
+        <div class="details-body">
+          <div class="table-scroll" id="yearly-table-wrap" style="margin-top:10px;"></div>
+        </div>
+      </details>
+
+      <!-- Policy & Tax Notes (Collapsed by Default) -->
+      <details class="pv-details" id="details-policy">
+        <summary id="policy-summary"></summary>
+        <div class="details-body">
+          <ol class="policy-list" id="policy-list"></ol>
+        </div>
+      </details>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+const CONFIG = {
+  default_lang: "zh",
+  shareBaseUrl: "",
+  region_yield: { north: 900, central: 980, south: 1080 },
+  orientation_factor: { south: 1.00, se_sw: 0.95, east_west: 0.85, east: 0.80, west: 0.80 },
+  tilt_factor: { "15": 0.97, "30": 1.00, "45": 0.97, flat: 0.94 },
+  shading_factor: { none: 1.00, light: 0.90, heavy: 0.75 },
+  eeg_ueberschuss_le10: 0.0770,
+  eeg_ueberschuss_10_40: 0.0666,
+  eeg_voll_le10: 0.1222,
+  eeg_voll_10_40: 0.1024,
+  eeg_duration_years: 20,
+  autarkie_direct_max: 0.36,
+  autarkie_ev_boost: 0.06,
+  autarkie_hp_boost: 0.04,
+  autarkie_k1: 0.85,
+  autarkie_bat_max: 0.44,
+  autarkie_k2: 1.10,
+  autarkie_k3: 1.20,
+  autarkie_auto_cap: 0.85,
+  battery_roundtrip_eff: 0.90,
+  battery_default_eur_per_kwh: 550,
+  ust_standard_rate: 0.19,
+  kur_bindungsfrist_years: 5,
+  abgeltung: 0.26375,
+  teilfreistellung: 0.30,
+  basiszins_factor: 0.70,
+  sens_prices: [0.25, 0.32, 0.40],
+  sens_sc_pcts: [20, 35, 50, 70],
+  defaults: {
+    kwp: 10.0,
+    battery_kwh: 10.0,
+    total_cost_eur: 18500,
+    battery_cost_eur: 5500,
+    subsidy_eur: 0,
+    yield_mode: "auto",
+    region: "central",
+    orientation: "south",
+    tilt: "30",
+    shading: "none",
+    manual_yield_kwh: null,
+    base_consumption_kwh: 4000,
+    has_ev: false,
+    ev_consumption_kwh: 2500,
+    has_heatpump: false,
+    heatpump_consumption_kwh: 3500,
+    feed_in_mode: "ueberschuss",
+    self_consumption_mode: "auto",
+    manual_self_consumption_pct: null,
+    eeg_rate_override_ct: null,
+    post_eeg_feed_in_eur: 0.04,
+    electricity_price_eur: 0.32,
+    electricity_growth_pct: 2.0,
+    financing_mode: "cash",
+    down_payment_eur: null,
+    loan_interest_pct: 4.0,
+    loan_term_years: 10,
+    vat_mode: "kur",
+    purchase_vat_pct: 0,
+    opex_vat_eligible_pct: 50,
+    replace_vat_pct: 0,
+    vat_entnahme_private: false,
+    horizon_years: 20,
+    degradation_pct: 0.5,
+    annual_opex_eur: 200,
+    opex_growth_pct: 2.0,
+    inverter_replace_year: 12,
+    inverter_replace_eur: 1800,
+    battery_replace_year: 15,
+    battery_replace_eur: 2500,
+    compare_etf: false,
+    etf_return_pct: 6.0,
+    etf_basiszins_pct: 3.20
+  },
+  presets: {
+    P1: {
+      kwp: 10, battery_kwh: 0, total_cost_eur: 13000, battery_cost_eur: null,
+      base_consumption_kwh: 4000, has_ev: false, has_heatpump: false
+    },
+    P2: {
+      kwp: 10, battery_kwh: 10, total_cost_eur: 18500, battery_cost_eur: 5500,
+      base_consumption_kwh: 4000, has_ev: false, has_heatpump: false
+    },
+    P3: {
+      kwp: 15, battery_kwh: 10, total_cost_eur: 23000, battery_cost_eur: 5500,
+      base_consumption_kwh: 4000, has_ev: true, ev_consumption_kwh: 2500,
+      has_heatpump: true, heatpump_consumption_kwh: 3500
+    },
+    P4: {
+      kwp: 6, battery_kwh: 5, total_cost_eur: 12500, battery_cost_eur: 3200,
+      base_consumption_kwh: 3500, has_ev: false, has_heatpump: false
+    }
+  }
+};
+
+const I18N = {
+  zh: {
+    title: "德国屋顶太阳能（Photovoltaik）回本计算器",
+    subtitle: "2026 年 EEG 阶梯上网电价 · 0 % 增值税 / KUR 对比 · 储能与贷款测算 · ETF 同口径对比",
+    shareBtn: "复制分享链接",
+    csvBtn: "导出 CSV",
+    copiedToast: "分享链接已复制到剪贴板",
+    copyFailToast: "请手动复制地址栏链接",
+    presets: {
+      P1: { name: "标准三口之家（无储能）", meta: "10 kWp · 无储能 · 13.000 €" },
+      P2: { name: "标准家庭 + 储能", meta: "10 kWp + 10 kWh · 18.500 €" },
+      P3: { name: "大屋顶 + 电动车/热泵", meta: "15 kWp + 10 kWh · 23.000 €" },
+      P4: { name: "小排屋（偏优惠报价）", meta: "6 kWp + 5 kWh · 12.500 €" }
+    },
+    p4Note: "注：小排屋预设（6 kWp + 5 kWh，12.500 €）属 2026 年市场偏优惠报价，请按自家报价单调整。",
+    sec1: "1. 系统规模与一次性投入",
+    sec2: "2. 屋顶条件与发电量",
+    sec3: "3. 家庭用电、电价与上网模式",
+    sec4: "4. 付款方式（全款 / 贷款）",
+    sec5: "5. 增值税设置（Umsatzsteuer）",
+    sec6: "6. 高级设置（衰减、运维、换件与 ETF 对比）",
+    lbl: {
+      kwp: "装机容量 (kWp)",
+      battery_kwh: "储能容量 (kWh)",
+      total_cost_eur: "含安装总价（含税 Brutto，€）",
+      battery_cost_eur: "其中储能价格 (€)",
+      subsidy_eur: "地方补贴 (€)",
+      yield_mode: "发电量模式",
+      region: "德国地区",
+      orientation: "屋顶朝向",
+      tilt: "屋顶倾角",
+      shading: "遮挡情况",
+      manual_yield_kwh: "手填首年发电量 (kWh)",
+      base_consumption_kwh: "基础年用电量 (kWh/年)",
+      has_ev: "含电动车（Wallbox）",
+      ev_consumption_kwh: "电动车年用电 (kWh/年)",
+      has_heatpump: "含热泵（Wärmepumpe）",
+      heatpump_consumption_kwh: "热泵年用电 (kWh/年)",
+      feed_in_mode: "上网模式",
+      self_consumption_mode: "自用率模式",
+      manual_self_consumption_pct: "手填自用率 (%)",
+      eeg_rate_override_ct: "自定义上网电价 (ct/kWh)",
+      post_eeg_feed_in_ct: "期满后卖电单价 (ct/kWh)",
+      electricity_price_eur: "当前购电电价 (€/kWh)",
+      electricity_growth_pct: "预计年电价涨幅 (%/年)",
+      financing_mode: "付款方式",
+      down_payment_eur: "首付金额 (€)",
+      loan_interest_pct: "贷款年利率 (%/年)",
+      loan_term_years: "贷款年限 (年)",
+      vat_mode: "当前测算税制",
+      purchase_vat_pct: "购置增值税率 (%)",
+      opex_vat_eligible_pct: "运维含 19 % 增值税占比 (%)",
+      replace_vat_pct: "换件增值税率 (%)",
+      vat_entnahme_private: "启用 BMF 私有化提取（Entnahme）",
+      horizon_years: "测算年限 (年)",
+      degradation_pct: "组件年衰减 (%/年)",
+      annual_opex_eur: "首年运维 + 保险 + 电表费 (€/年)",
+      opex_growth_pct: "运维费年涨幅 (%/年)",
+      inverter_replace_year: "逆变器更换年份（0=不换）",
+      inverter_replace_eur: "逆变器更换费用 (€)",
+      battery_replace_year: "电池更换年份（0=不换）",
+      battery_replace_eur: "电池更换费用 (€)",
+      compare_etf: "开启 ETF 机会成本对比",
+      etf_return_pct: "ETF 年化收益率 (%/年)",
+      etf_basiszins_pct: "BMF 年度 Basiszins (%/年)"
+    },
+    hints: {
+      battery_cost_eur: "留空自动按 550 €/kWh（上限总价 50 %）估算",
+      eeg_override: "留空按 2026 年阶梯自动计算",
+      down_payment: "留空默认初始净投入的 20 %；填 0 即 100 % 贷款",
+      loan_interest: "默认参考房贷附带/现代化贷款（KfW 270 约 6,38 % 起请手动调高）",
+      opex: "15 kWp 以上建议结合 iMSys + 控制盒年费适当调高"
+    },
+    opt: {
+      auto: "自动估算",
+      manual: "手动填写",
+      north: "北德（900 kWh/kWp）",
+      central: "中德（980 kWh/kWp）",
+      south: "南德（1.080 kWh/kWp）",
+      south_ori: "正南（100 %）",
+      se_sw: "东南 / 西南（95 %）",
+      east_west: "东西双坡（85 %）",
+      east: "正东（80 %）",
+      west: "正西（80 %）",
+      tilt15: "15°（97 %）",
+      tilt30: "30°（100 %）",
+      tilt45: "45°（97 %）",
+      tiltFlat: "平顶 10° 支架（94 %）",
+      none: "无遮挡（100 %）",
+      light: "轻微遮挡（90 %）",
+      heavy: "较重遮挡（75 %）",
+      ueberschuss: "余电上网",
+      voll: "全额上网",
+      cash: "全款购买",
+      loan: "等额本息贷款",
+      kur: "小微企业免税（KUR）",
+      regel_5y_kur: "5 年 Regel → 转 KUR",
+      regel_full: "全程 Regelbesteuerung"
+    },
+    sticky: {
+      pb: "回本",
+      net: "{h}年净收益",
+      autarkie: "自给率"
+    },
+    kpi: {
+      paybackTitle: "动态回本年限",
+      notRecovered: "测算期内未回本",
+      yearsUnit: "年",
+      staticSub: "静态回本：{v} 年",
+      staticNaZero: "静态回本：—（零首付贷款不适用）",
+      staticNaNonPos: "静态回本：—（首年净现金流 ≤ 0）",
+      y1Title: "首年经营净收益",
+      y1CashSub: "不含换件与贷款月供",
+      y1LoanSub: "首年还贷后净现金流：{v} €",
+      netTitle: "{h} 年总净收益",
+      netSubCash: "总投入 {c0} € · 总省电+卖电 {inc} €",
+      netSubLoanRem: "已扣除期末剩余贷款本金 {rem} €",
+      netSubLoanPaid: "贷款 {loan} € · 总利息 {int} €",
+      irrTitle: "等效年化收益率 (IRR)",
+      irrSubOk: "按年度净现金流（含期末剩贷）折现",
+      irrNoOutflow: "无初始/负现金流",
+      irrNoSign: "无正负现金流变号",
+      irrOutOfRange: "超出求解区间"
+    },
+    summary: {
+      ok: "按当前参数，这套 {kwp} kWp 屋顶光伏预计第 {pb} 年持续回本，{h} 年累计净收益 {net} €（等效年化 IRR {irr} %），家庭用电自给率 {a} %。",
+      noPb: "按当前参数，这套 {kwp} kWp 屋顶光伏在 {h} 年测算期内尚未回本，期末净收益 {net} €，家庭用电自给率 {a} %。"
+    },
+    energy: {
+      title: "发电、自给率与上网电价",
+      firstYield: "首年发电量",
+      totalCons: "家庭年总用电",
+      eegRate: "适用 EEG 电价",
+      autarkie: "自给率（Autarkiegrad）",
+      scRate: "自用率（Eigenverbrauchsquote）"
+    },
+    charts: {
+      trendTitleCash: "累计净现金流曲线（含回本点）",
+      trendTitleEtf: "同口径税后总资产对比（光伏再投资 vs 纯 ETF）",
+      viewEtfBtn: "税后总资产对比",
+      viewCashBtn: "纯光伏累计现金流",
+      annualTitle: "年度收支拆解",
+      yearAxis: "第 {y} 年",
+      legendCum: "累计净现金流",
+      legendZero: "0 € 回本线",
+      legendPb: "持续回本点",
+      legendPvReinv: "光伏再投资税后净资产（扣剩贷）",
+      legendEtfOnly: "纯 ETF 税后变现净值",
+      legendSaving: "自用省电",
+      legendFeedIn: "卖电收入",
+      legendVat: "增值税净额",
+      legendOpex: "运维支出",
+      legendRep: "换件支出",
+      legendLoan: "贷款月供"
+    },
+    tabs: {
+      vat: "增值税三方案对比",
+      battery: "加储能值不值？",
+      sensitivity: "3×4 敏感性矩阵"
+    },
+    vatTable: {
+      scheme: "税制方案",
+      v0: "购置退税",
+      vs: "持续退税",
+      evUst: "总自用税",
+      fiPass: "上网过账税",
+      vatNet: "税负净影响",
+      netProfit: "{h}年净收益",
+      diffKur: "较 KUR 差额",
+      payback: "持续回本",
+      recBadge: "纯税负最优",
+      curBadge: "当前",
+      note: "提示：纯税负对比未扣除 5 年 / 20 年增值税预申报（USt-Voranmeldung）时间成本与税务师费用；0 % 购置税系统仅靠少量运维退税通常不值得放弃 KUR。"
+    },
+    batPanel: {
+      noBat: "当前未配置储能（0 kWh）。增加储能容量即可查看「加储能值不值」增量经济性分析。",
+      voll: "全额上网模式下储能无法提升自用收益，增量分析不适用。",
+      manualSc: "手动自用率模式下无法拆解储能增量收益，请切换回“自动估算”查看储能经济性。",
+      storageCost: "每度电存储折算成本",
+      avgElec: "测算期平均市电电价：{v} ct/kWh",
+      incNet: "加储能增量净收益",
+      incPb: "储能增量回本年限",
+      batLoss: "{h} 年储能往返损耗（10 %）",
+      deltaSc: "增量自用电量：{kwh} kWh · 自给率 +{da} 个百分点",
+      worthYes: "结论：每度电存储成本低于同期平均电价，加装储能在测算期内具备正向经济性。",
+      worthNo: "结论：每度电存储成本高于或接近同期平均电价，纯财务角度加装储能回本偏慢。"
+    },
+    sensPanel: {
+      voll: "全额上网模式下自用率恒为 0 %，电价×自用率敏感性矩阵不适用。",
+      subtitle: "行：首年购电电价（€/kWh） · 列：自用率（%）。每格显示「持续回本 / {h}年净收益」。",
+      capNote: "注：当前家庭年用电量对应的物理自用率上限为 {cap} %，标灰列已按此上限封顶。",
+      capShort: "上限 {cap}%"
+    },
+    etfBox: {
+      title: "ETF 机会成本对比（同现金流出 · 税后变现）",
+      pvVal: "光伏再投资税后净资产（扣剩贷）",
+      etfVal: "纯 ETF 税后变现净值",
+      diffVal: "光伏相对 ETF 差额"
+    },
+    yearlyTable: {
+      summary: "展开逐年明细表（含第 0 年，共 {rows} 行）",
+      cols: ["年", "发电 kWh", "自用 kWh", "储能损耗", "上网 kWh", "省电 €", "卖电 €", "运维 €", "换件 €", "贷供 €", "剩贷 €", "税净 €", "年现金流 €", "累计 €"]
+    },
+    policy: {
+      summary: "政策、市场基准与税务口径说明（点击展开）",
+      items: [
+        "<strong>EEG 上网电价与补贴期：</strong>默认采用德国联邦网络局（Bundesnetzagentur）2026 年 8 月 1 日至 12 月 31 日公布的屋顶光伏阶梯费率（余电上网 ≤10 kWp 为 7,70 ct/kWh、>10–40 kWp 为 6,66 ct/kWh；全额上网分别为 12,22 ct/kWh 与 10,24 ct/kWh）。法定补贴期为投运当年剩余月份 + 20 个完整日历年，本工具保守按整 20 年测算；期满后按预设市场价 4,0 ct/kWh 估算（现行 Post-EEG 市场价法定兜底延续至 2032-12-31）。投运后 1 个月内须在市场主数据登记册（MaStR）完成登记。",
+        "<strong>2025《光伏尖峰法》（Solarspitzengesetz）提示：</strong>新投运系统在安装智能电表（iMSys）次年起，现货市场负电价时段的上网补贴为 0 ct/kWh，对应时长将在 20 年期满后顺延补偿；在完成 iMSys 与控制盒（Steuerbox）安装测试前，上网馈电功率上限为装机容量的 60 %。iMSys 法定年费上限为 7–15 kWp ≤ 50 €、15–25 kWp ≤ 110 €、25–100 kWp ≤ 140 €，控制盒另 ≤ 50 €/年（15 kWp 以上建议在高级设置中适当调高年运维费）。",
+        "<strong>电价与贷款市场基准：</strong>默认购电电价 0,32 €/kWh 贴近 2026 年德国新签合同价（2026 年 10 月 BDEW 含基本费综合均价约 37,3 ct/kWh）；默认贷款 4,0 % / 20 % 首付参考房贷附带融资或现代化贷款（若用 KfW 270，2026 年底最优档名义利率约 6,38 %、有效 6,54 %，且支持 100 % 融资，请手动调整）。",
+        "<strong>增值税与小微企业规则：</strong>2023 年起住宅光伏购置适用 0 % 零税率（§12 Abs. 3 UStG，>30 kWp 住宅同样适用，≤30 kWp 为免举证推定）。0 % 购置系统即便选 Regelbesteuerung 也不征自用增值税（§3 Abs. 1b Satz 2 UStG），但仅退少量运维税通常不划算，建议直接用小微企业免税（KUR，§19 UStG，2025 年起净营业额门槛上年 ≤25.000 € / 当年 ≤100.000 €）。若购置含 19 % 增值税，选 Regelbesteuerung 须绑定 5 个日历年（注意 §15a UStG 60 个月调整期差异），并可对比私有化提取（提取后自用税为 0 €，运维进项税按并网卖电比例抵扣）。",
+        "<strong>所得税与 ETF 税制：</strong>按 JStG 2024 修订后 §3 Nr. 72 EStG，每套居住/商用单元 ≤30 kWp（同一纳税人累计 ≤100 kWp）免征个人所得税。ETF 对比按德国 26,375 % 资本利得税、30 % 股票型部分免税及德国联邦财政部（BMF）公布的 Basiszins 计算 Vorabpauschale，不计 1.000 € 年度免税额。",
+        "<strong>免责声明：</strong>本计算器结果仅供财务测算参考，不构成税务顾问（Steuerberatung）或投资建议。"
+      ]
+    },
+    errors: {
+      "ERR-01": "装机容量须在 1,0–40,0 kWp 之间。",
+      "ERR-02": "储能容量须在 0–40,0 kWh 之间。",
+      "ERR-03": "含安装总价须在 0–200.000 € 之间。",
+      "ERR-04": "地方补贴不能为负数。",
+      "ERR-05": "发电量模式无效。",
+      "ERR-06": "手填发电量模式必须填写大于 0 的首年发电量。",
+      "ERR-07": "基础年用电量必须大于 0 kWh。",
+      "ERR-08": "购电电价须在 0–2,00 €/kWh 之间。",
+      "ERR-09": "电价年涨幅须在 −5,0 % 至 15,0 % 之间。",
+      "ERR-10": "测算年限须为 10–30 之间的整数。",
+      "ERR-11": "付款方式无效。",
+      "ERR-12": "贷款年利率须在 0–20,0 % 之间。",
+      "ERR-13": "贷款年限须为 1–25 之间的整数。",
+      "ERR-14": "首付金额不能为负数。",
+      "ERR-15": "增值税模式无效。",
+      "ERR-16": "购置增值税率须在 0–25 % 之间。",
+      "ERR-17": "运维含增值税占比须在 0–100 % 之间。",
+      "ERR-18": "换件增值税率须在 0–25 % 之间。",
+      "ERR-19": "手填自用率模式必须填写 0–100 % 之间的数值。",
+      "ERR-20": "储能价格须在 0 至系统总价之间。",
+      "ERR-21": "电动车（0–20.000）或热泵（0–30.000）年用电量超出允许范围。",
+      "ERR-22": "自定义上网电价须在 0–50,0 ct/kWh 之间。",
+      "ERR-23": "期满后卖电单价须在 0–50,0 ct/kWh 之间。",
+      "ERR-24": "组件年衰减须在 0–5,0 % 之间。",
+      "ERR-25": "首年运维费须在 0–5.000 € 之间。",
+      "ERR-26": "运维费年涨幅须在 −5,0 % 至 15,0 % 之间。",
+      "ERR-27": "逆变器更换年份（0–30 整数）或费用（0–20.000 €）超出范围。",
+      "ERR-28": "电池更换年份（0–30 整数）或费用（0–30.000 €）超出范围。",
+      "ERR-29": "ETF 收益率（−10 % 至 20 %）或 Basiszins（0–15 %）超出范围。"
+    },
+    warnings: {
+      "WARN-01": "装机容量 >30 kWp：按 JStG 2024 修订后 §3 Nr. 72 EStG，每套居住/商用单元所得税免税上限为 30 kWp（同一纳税人跨房产累计上限 100 kWp）；住宅楼宇 >30 kWp 仍适用 §12 Abs. 3 UStG 的 0 % 零增值税，但不再享受 ≤30 kWp 的免举证简化推定。",
+      "WARN-02": "地方补贴 ≥ 系统总价：初始自有资金净流出为 0 €，动态回本为 0 年。",
+      "WARN-03": "购置税率为 0 % 但选中了 Regelbesteuerung：按 §3 Abs. 1b Satz 2 UStG 虽不征收自用增值税，但仅靠少量运维进项退税通常不足以覆盖 5 年以上增值税预申报与税务师成本，实务一般建议选用 KUR。",
+      "WARN-04": "已启用 BMF 27.02.2023 私有化提取：须满足 >90 % 私人用途推定（如配储能、电车或热泵），且按 BMF 30.11.2023 后续运维/换件进项税仅能按并网卖电比例 (1 − 自用率) 抵扣。",
+      "WARN-05": "贷款年限大于测算年限：期末仍有未还本金余额 {rem} €，已从寿命期总净收益与 ETF 差额中扣除。",
+      "WARN-06": "全额上网模式下配置了储能：储能无法提升自用收益，建议将储能容量设为 0 kWh。"
+    }
+  },
+  de: {
+    title: "Photovoltaik-Amortisationsrechner (Deutschland)",
+    subtitle: "EEG-Vergütung 2026 · 0 % MwSt / KUR-Vergleich · Speicher & Kredit · ETF-Vergleich",
+    shareBtn: "Link teilen",
+    csvBtn: "CSV exportieren",
+    copiedToast: "Freigabelink in die Zwischenablage kopiert",
+    copyFailToast: "Bitte Link manuell aus der Adresszeile kopieren",
+    presets: {
+      P1: { name: "Einfamilienhaus ohne Speicher", meta: "10 kWp · kein Speicher · 13.000 €" },
+      P2: { name: "Einfamilienhaus + Speicher", meta: "10 kWp + 10 kWh · 18.500 €" },
+      P3: { name: "Großes Dach + E-Auto & Wärmepumpe", meta: "15 kWp + 10 kWh · 23.000 €" },
+      P4: { name: "Reihenhaus (günstiges Angebot)", meta: "6 kWp + 5 kWh · 12.500 €" }
+    },
+    p4Note: "Hinweis: Die Voreinstellung Reihenhaus (6 kWp + 5 kWh, 12.500 €) entspricht einem günstigen Marktangebot 2026 – bitte an Ihr eigenes Angebot anpassen.",
+    sec1: "1. Anlagengröße & Investition",
+    sec2: "2. Dachdaten & Stromertrag",
+    sec3: "3. Stromverbrauch, Strompreis & Einspeisung",
+    sec4: "4. Finanzierung (Barzahlung / Kredit)",
+    sec5: "5. Umsatzsteuer (KUR vs. Regelbesteuerung)",
+    sec6: "6. Erweiterte Einstellungen (Degradation, Betrieb, Ersatz & ETF)",
+    lbl: {
+      kwp: "Anlagenleistung (kWp)",
+      battery_kwh: "Speichergröße (kWh)",
+      total_cost_eur: "Gesamtkosten brutto inkl. Montage (€)",
+      battery_cost_eur: "Davon Speicherkosten (€)",
+      subsidy_eur: "Förderung / Zuschuss (€)",
+      yield_mode: "Ertragsmodus",
+      region: "Region in Deutschland",
+      orientation: "Dachausrichtung",
+      tilt: "Dachneigung",
+      shading: "Verschattung",
+      manual_yield_kwh: "Jahresertrag Jahr 1 (kWh)",
+      base_consumption_kwh: "Grundverbrauch Haushalt (kWh/Jahr)",
+      has_ev: "E-Auto (Wallbox)",
+      ev_consumption_kwh: "E-Auto Verbrauch (kWh/Jahr)",
+      has_heatpump: "Wärmepumpe",
+      heatpump_consumption_kwh: "Wärmepumpe Verbrauch (kWh/Jahr)",
+      feed_in_mode: "Einspeisemodell",
+      self_consumption_mode: "Eigenverbrauchsmodus",
+      manual_self_consumption_pct: "Eigenverbrauchsquote (%)",
+      eeg_rate_override_ct: "Eigene Einspeisevergütung (ct/kWh)",
+      post_eeg_feed_in_ct: "Post-EEG Marktpreis (ct/kWh)",
+      electricity_price_eur: "Aktueller Strompreis (€/kWh)",
+      electricity_growth_pct: "Strompreissteigerung (%/Jahr)",
+      financing_mode: "Finanzierung",
+      down_payment_eur: "Eigenkapital (€)",
+      loan_interest_pct: "Sollzins (%/Jahr)",
+      loan_term_years: "Laufzeit (Jahre)",
+      vat_mode: "Aktuelles USt-Regime",
+      purchase_vat_pct: "MwSt Kauf (%)",
+      opex_vat_eligible_pct: "USt-Anteil Betriebskosten (%)",
+      replace_vat_pct: "MwSt Ersatzteile (%)",
+      vat_entnahme_private: "Entnahme ins Privatvermögen (BMF)",
+      horizon_years: "Betrachtungszeitraum (Jahre)",
+      degradation_pct: "Leistungsdegradation (%/Jahr)",
+      annual_opex_eur: "Betriebskosten Jahr 1 inkl. iMSys (€/Jahr)",
+      opex_growth_pct: "Kostensteigerung Betrieb (%/Jahr)",
+      inverter_replace_year: "Wechselrichter-Tausch Jahr (0=nie)",
+      inverter_replace_eur: "Wechselrichter-Kosten (€)",
+      battery_replace_year: "Speicher-Tausch Jahr (0=nie)",
+      battery_replace_eur: "Speicher-Ersatzkosten (€)",
+      compare_etf: "ETF-Opportunitätsvergleich aktivieren",
+      etf_return_pct: "ETF-Rendite p.a. (%)",
+      etf_basiszins_pct: "BMF-Basiszins p.a. (%)"
+    },
+    hints: {
+      battery_cost_eur: "Leer = automatisch 550 €/kWh (max. 50 % Gesamtkosten)",
+      eeg_override: "Leer = automatische EEG-Staffel 2026",
+      down_payment: "Leer = 20 % des Nettobedarfs; 0 = 100 % Vollfinanzierung",
+      loan_interest: "Standard = Modernisierungs-/Baufi-Zusatzkredit (KfW 270 ab ca. 6,38 % manuell anpassen)",
+      opex: "Ab 15 kWp ggf. höhere iMSys- & Steuerbox-Gebühren berücksichtigen"
+    },
+    opt: {
+      auto: "Automatisch",
+      manual: "Manuell",
+      north: "Norddeutschland (900 kWh/kWp)",
+      central: "Mitteldeutschland (980 kWh/kWp)",
+      south: "Süddeutschland (1.080 kWh/kWp)",
+      south_ori: "Süd (100 %)",
+      se_sw: "Südost / Südwest (95 %)",
+      east_west: "Ost-West (85 %)",
+      east: "Ost (80 %)",
+      west: "West (80 %)",
+      tilt15: "15° (97 %)",
+      tilt30: "30° (100 %)",
+      tilt45: "45° (97 %)",
+      tiltFlat: "Flachdach 10° aufgeständert (94 %)",
+      none: "Keine (100 %)",
+      light: "Leicht (90 %)",
+      heavy: "Stark (75 %)",
+      ueberschuss: "Überschusseinspeisung",
+      voll: "Volleinspeisung",
+      cash: "Barzahlung",
+      loan: "Annuitätendarlehen",
+      kur: "Kleinunternehmer (KUR)",
+      regel_5y_kur: "5 J. Regel → KUR",
+      regel_full: "Durchgehend Regelbest."
+    },
+    sticky: {
+      pb: "Amortisation",
+      net: "{h} J. Gewinn",
+      autarkie: "Autarkie"
+    },
+    kpi: {
+      paybackTitle: "Dynamische Amortisation",
+      notRecovered: "Nicht amortisiert",
+      yearsUnit: "Jahre",
+      staticSub: "Statisch: {v} Jahre",
+      staticNaZero: "Statisch: — (bei 0 € Eigenkapital n. a.)",
+      staticNaNonPos: "Statisch: — (Jahr-1-Cashflow ≤ 0)",
+      y1Title: "Operativer Ertrag Jahr 1",
+      y1CashSub: "Ohne Ersatzkosten & Kreditrate",
+      y1LoanSub: "Netto-Cashflow Jahr 1 nach Rate: {v} €",
+      netTitle: "Gesamtgewinn ({h} Jahre)",
+      netSubCash: "Eigenmittel {c0} € · Erlöse {inc} €",
+      netSubLoanRem: "Abzgl. Restschuld am Laufzeitende: {rem} €",
+      netSubLoanPaid: "Kredit {loan} € · Zinsen gesamt {int} €",
+      irrTitle: "Effektivrendite (IRR p.a.)",
+      irrSubOk: "Interner Zinsfuß inkl. Restschuld",
+      irrNoOutflow: "Kein Mittelabfluss",
+      irrNoSign: "Kein Vorzeichenwechsel",
+      irrOutOfRange: "Außerhalb Wertebereich"
+    },
+    summary: {
+      ok: "Mit den aktuellen Angaben amortisiert sich die {kwp}-kWp-Anlage nachhaltig nach {pb} Jahren. Über {h} Jahre beträgt der Nettogewinn {net} € (IRR {irr} % p.a.) bei {a} % Autarkiegrad.",
+      noPb: "Mit den aktuellen Angaben amortisiert sich die {kwp}-kWp-Anlage innerhalb von {h} Jahren nicht (Endsaldo {net} €, Autarkiegrad {a} %)."
+    },
+    energy: {
+      title: "Ertrag, Autarkie & Einspeisevergütung",
+      firstYield: "Ertrag Jahr 1",
+      totalCons: "Gesamtverbrauch",
+      eegRate: "EEG-Vergütung",
+      autarkie: "Autarkiegrad",
+      scRate: "Eigenverbrauchsquote"
+    },
+    charts: {
+      trendTitleCash: "Kumulierter Netto-Cashflow (inkl. Break-even)",
+      trendTitleEtf: "Vermögensvergleich nach Steuern (PV-Reinvest vs. reiner ETF)",
+      viewEtfBtn: "Vermögensvergleich",
+      viewCashBtn: "PV-Cashflow kumuliert",
+      annualTitle: "Jährliche Einnahmen & Ausgaben",
+      yearAxis: "Jahr {y}",
+      legendCum: "Kumulierter Cashflow",
+      legendZero: "0 € Break-even",
+      legendPb: "Nachhaltige Amortisation",
+      legendPvReinv: "PV-Reinvest nach Steuern (abzgl. Restschuld)",
+      legendEtfOnly: "Reiner ETF nach Steuern",
+      legendSaving: "Stromersparnis",
+      legendFeedIn: "Einspeisevergütung",
+      legendVat: "USt-Netto",
+      legendOpex: "Betriebskosten",
+      legendRep: "Ersatzkosten",
+      legendLoan: "Kreditrate"
+    },
+    tabs: {
+      vat: "USt-Regime Vergleich",
+      battery: "Lohnt sich der Speicher?",
+      sensitivity: "3×4 Sensitivitätsmatrix"
+    },
+    vatTable: {
+      scheme: "USt-Regime",
+      v0: "Vorst. Kauf",
+      vs: "Vorst. lfd.",
+      evUst: "uWA gesamt",
+      fiPass: "USt Einspeis.",
+      vatNet: "USt-Netto",
+      netProfit: "{h} J. Gewinn",
+      diffKur: "Diff. vs. KUR",
+      payback: "Amortisation",
+      recBadge: "Steuerlich bestes",
+      curBadge: "Aktiv",
+      note: "Hinweis: Der reine Steuervergleich enthält keinen Zeit- oder Steuerberateraufwand für 5 bzw. 20 Jahre USt-Voranmeldungen. Bei 0 % MwSt beim Kauf lohnt der Verzicht auf die KUR wegen geringer Betriebs-Vorsteuer meist nicht."
+    },
+    batPanel: {
+      noBat: "Aktuell kein Speicher gewählt (0 kWh). Speichergröße > 0 kWh wählen, um die Speicher-Wirtschaftlichkeit zu prüfen.",
+      voll: "Bei Volleinspeisung bringt ein Speicher keinen Eigenverbrauchsvorteil – Analyse nicht anwendbar.",
+      manualSc: "Bei manueller Eigenverbrauchsquote lässt sich der Speicher-Mehrertrag nicht isolieren. Bitte auf „Automatisch“ umstellen.",
+      storageCost: "Speicherkosten pro kWh",
+      avgElec: "Ø Strompreis im Zeitraum: {v} ct/kWh",
+      incNet: "Zusätzlicher Nettogewinn durch Speicher",
+      incPb: "Speicher-Amortisation (inkrementell)",
+      batLoss: "Speicherverluste ({h} Jahre, 10 %)",
+      deltaSc: "Mehr-Eigenverbrauch: {kwh} kWh · Autarkie +{da} %-Pkt.",
+      worthYes: "Fazit: Die Speicherkosten liegen unter dem Ø Strompreis – der Speicher rechnet sich im Betrachtungszeitraum.",
+      worthNo: "Fazit: Die Speicherkosten liegen über oder nahe dem Ø Strompreis – rein finanziell lohnt sich der Speicher kaum."
+    },
+    sensPanel: {
+      voll: "Bei Volleinspeisung beträgt die Eigenverbrauchsquote 0 % – Sensitivitätsmatrix nicht anwendbar.",
+      subtitle: "Zeilen: Strompreis Jahr 1 (€/kWh) · Spalten: Eigenverbrauchsquote (%). Je Zelle: „Amortisation / {h} J. Gewinn“.",
+      capNote: "Hinweis: Die physische Obergrenze durch den Haushaltsverbrauch liegt bei {cap} %. Ausgegraute Spalten sind auf diesen Wert begrenzt.",
+      capShort: "Max {cap}%"
+    },
+    etfBox: {
+      title: "ETF-Opportunitätsvergleich (gleicher Cashflow · nach Steuern)",
+      pvVal: "PV-Reinvest nach Steuern (abzgl. Restschuld)",
+      etfVal: "Reiner ETF nach Steuern",
+      diffVal: "Differenz PV minus ETF"
+    },
+    yearlyTable: {
+      summary: "Jahrestabelle einblenden (inkl. Jahr 0, {rows} Zeilen)",
+      cols: ["Jahr", "Ertrag kWh", "Eigenv. kWh", "Verlust kWh", "Einsp. kWh", "Ersparnis €", "Vergüt. €", "Betrieb €", "Ersatz €", "Rate €", "Restsch. €", "USt €", "Cashflow €", "Kumul. €"]
+    },
+    policy: {
+      summary: "Hinweise zu Rechtslage, Marktparametern & Steuern (aufklappen)",
+      items: [
+        "<strong>EEG-Vergütung & Förderdauer:</strong> Standardmäßig gelten die Sätze der Bundesnetzagentur für Inbetriebnahmen vom 01.08. bis 31.12.2026 (Überschusseinspeisung: 7,70 ct/kWh ≤10 kWp, 6,66 ct/kWh >10–40 kWp; Volleinspeisung: 12,22 bzw. 10,24 ct/kWh). Gesetzliche Dauer: Inbetriebnahmejahr + 20 volle Kalenderjahre (hier konservativ 20 Jahre). Danach Post-EEG-Marktpreis (Standard 4,0 ct/kWh; gesetzliche Auffangregelung aktuell bis 31.12.2032). Registrierung im Marktstammdatenregister (MaStR) innerhalb eines Monats erforderlich.",
+        "<strong>Solarspitzengesetz (2025):</strong> Bei Neuanlagen entfällt ab dem Folgejahr nach iMSys-Einbau die Vergütung in Viertelstunden mit negativen Börsenstrompreisen (Zeitgutschrift nach Ablauf der 20 Jahre). Bis zum Einbau und Test von iMSys + Steuerbox gilt eine Einspeisebegrenzung von 60 % der kWp-Leistung. Gesetzliche iMSys-Preisobergrenzen: 7–15 kWp ≤ 50 €/J., 15–25 kWp ≤ 110 €/J., 25–100 kWp ≤ 140 €/J. zzgl. Steuerbox ≤ 50 €/J.",
+        "<strong>Strompreis & Finanzierung:</strong> Standard-Strompreis 0,32 €/kWh orientiert sich an Neukundentarifen 2026 (BDEW-Durchschnitt inkl. Grundpreis Okt. 2026 ca. 37,3 ct/kWh). Standard-Kredit 4,0 % / 20 % Eigenkapital entspricht Modernisierungs- oder Baufi-Zusatzkrediten (für KfW 270 ab ca. 6,38 % nominal / 6,54 % effektiv Ende 2026 bitte Bankangebot eintragen).",
+        "<strong>Umsatzsteuer & KUR:</strong> Seit 2023 gilt für PV auf Wohngebäuden der Nullsteuersatz von 0 % (§12 Abs. 3 UStG, auch >30 kWp auf Wohngebäuden; ≤30 kWp nur Vereinfachungsregelung). Bei 0 % Kauf-MwSt fällt keine uWA auf Eigenverbrauch an (§3 Abs. 1b Satz 2 UStG); der Verzicht auf die KUR (§19 UStG, ab 2025 Umsatzgrenzen 25.000 € Vorjahr / 100.000 € laufendes Jahr) lohnt meist nicht. Bei 19 % Kauf-MwSt gilt eine 5-jährige Bindungsfrist (§19 Abs. 3 UStG; 60-Monats-Zeitraum nach §15a UStG beachten) sowie ggf. Entnahme ins Privatvermögen (BMF 27.02./30.11.2023: 0 € uWA, laufende Vorsteuer anteilig nach Einspeisequote).",
+        "<strong>Einkommensteuer & ETF-Steuer:</strong> Nach §3 Nr. 72 EStG (i.d.F. JStG 2024) sind Anlagen ≤30 kWp je Wohn-/Gewerbeeinheit (max. 100 kWp je Steuerpflichtigem) einkommensteuerfrei. Der ETF-Vergleich nutzt 26,375 % Abgeltungsteuer, 30 % Teilfreistellung und Vorabpauschale nach BMF-Basiszins ohne 1.000 € Sparer-Pauschbetrag.",
+        "<strong>Haftungsausschluss:</strong> Alle Berechnungen dienen der unverbindlichen Orientierung und ersetzen keine Steuer- oder Anlageberatung."
+      ]
+    },
+    errors: {
+      "ERR-01": "Anlagenleistung muss zwischen 1,0 und 40,0 kWp liegen.",
+      "ERR-02": "Speichergröße muss zwischen 0 und 40,0 kWh liegen.",
+      "ERR-03": "Gesamtkosten müssen zwischen 0 und 200.000 € liegen.",
+      "ERR-04": "Förderung darf nicht negativ sein.",
+      "ERR-05": "Ungültiger Ertragsmodus.",
+      "ERR-06": "Im manuellen Ertragsmodus muss der Jahresertrag > 0 kWh sein.",
+      "ERR-07": "Grundverbrauch muss > 0 kWh/Jahr sein.",
+      "ERR-08": "Strompreis muss zwischen 0 und 2,00 €/kWh liegen.",
+      "ERR-09": "Strompreissteigerung muss zwischen −5,0 % und 15,0 % liegen.",
+      "ERR-10": "Betrachtungszeitraum muss eine ganze Zahl zwischen 10 und 30 sein.",
+      "ERR-11": "Ungültige Finanzierungsart.",
+      "ERR-12": "Sollzins muss zwischen 0 und 20,0 % liegen.",
+      "ERR-13": "Kreditlaufzeit muss eine ganze Zahl zwischen 1 und 25 sein.",
+      "ERR-14": "Eigenkapital darf nicht negativ sein.",
+      "ERR-15": "Ungültiges USt-Regime.",
+      "ERR-16": "MwSt Kauf muss zwischen 0 und 25 % liegen.",
+      "ERR-17": "USt-Anteil Betriebskosten muss zwischen 0 und 100 % liegen.",
+      "ERR-18": "MwSt Ersatzteile muss zwischen 0 und 25 % liegen.",
+      "ERR-19": "Im manuellen Modus muss die Eigenverbrauchsquote zwischen 0 und 100 % liegen.",
+      "ERR-20": "Speicherkosten müssen zwischen 0 und den Gesamtkosten liegen.",
+      "ERR-21": "E-Auto- (0–20.000) oder Wärmepumpen-Verbrauch (0–30.000) außerhalb des Bereichs.",
+      "ERR-22": "Eigene Einspeisevergütung muss zwischen 0 und 50,0 ct/kWh liegen.",
+      "ERR-23": "Post-EEG Marktpreis muss zwischen 0 und 50,0 ct/kWh liegen.",
+      "ERR-24": "Degradation muss zwischen 0 und 5,0 % liegen.",
+      "ERR-25": "Betriebskosten müssen zwischen 0 und 5.000 €/Jahr liegen.",
+      "ERR-26": "Betriebskostensteigerung muss zwischen −5,0 % und 15,0 % liegen.",
+      "ERR-27": "Wechselrichter-Tauschjahr (0–30) oder Kosten (0–20.000 €) außerhalb des Bereichs.",
+      "ERR-28": "Speicher-Tauschjahr (0–30) oder Kosten (0–30.000 €) außerhalb des Bereichs.",
+      "ERR-29": "ETF-Rendite (−10 % bis 20 %) oder Basiszins (0–15 %) außerhalb des Bereichs."
+    },
+    warnings: {
+      "WARN-01": "Anlagenleistung > 30 kWp: Gemäß §3 Nr. 72 EStG (JStG 2024) gilt die Einkommensteuerbefreiung bis 30 kWp je Wohn-/Gewerbeeinheit (max. 100 kWp je Person). Auf Wohngebäuden gilt weiterhin 0 % MwSt nach §12 Abs. 3 UStG, jedoch ohne Vereinfachungsregelung.",
+      "WARN-02": "Förderung ≥ Gesamtkosten: Netto-Eigenmittelabfluss 0 €, dynamische Amortisation 0 Jahre.",
+      "WARN-03": "0 % MwSt beim Kauf, aber Regelbesteuerung gewählt: Keine uWA auf Eigenverbrauch (§3 Abs. 1b Satz 2 UStG), jedoch lohnt der Aufwand für 5+ Jahre USt-Voranmeldungen wegen geringer Betriebs-Vorsteuer meist nicht – KUR empfohlen.",
+      "WARN-04": "Entnahme ins Privatvermögen aktiviert (BMF 27.02.2023): Erfordert >90 % private Nutzung (z. B. Speicher, E-Auto, Wärmepumpe). Laufende Vorsteuer wird anteilig nach Einspeisequote (1 − Eigenverbrauch) berücksichtigt (BMF 30.11.2023).",
+      "WARN-05": "Kreditlaufzeit länger als Betrachtungszeitraum: Restschuld von {rem} € am Ende wurde vom Gesamtgewinn und der ETF-Differenz abgezogen.",
+      "WARN-06": "Volleinspeisung mit Speicher gewählt: Ein Speicher erhöht bei Volleinspeisung nicht den Eigenverbrauch – bitte Speichergröße auf 0 kWh setzen."
+    }
+  }
+};
+
+const EPS = 1e-9;
+
+function parseLocaleNumber(raw) {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : NaN;
+  const s = String(raw).trim();
+  if (s === "") return null;
+  // Normalize German thousands dots and decimal commas
+  let norm = s.replace(/\s+/g, "").replace(/\u2212/g, "-");
+  if (norm.includes(",") && norm.includes(".")) {
+    if (norm.lastIndexOf(",") > norm.lastIndexOf(".")) {
+      norm = norm.replace(/\./g, "").replace(",", ".");
+    } else {
+      norm = norm.replace(/,/g, "");
+    }
+  } else if (norm.includes(",")) {
+    norm = norm.replace(",", ".");
+  }
+  const n = Number(norm);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+function formatDe(num, decimals = 2) {
+  if (num === null || num === undefined || !Number.isFinite(num)) return "—";
+  const neg = num < -EPS;
+  const abs = Math.abs(num);
+  const fixed = abs.toFixed(decimals);
+  const parts = fixed.split(".");
+  const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const out = parts.length > 1 ? intPart + "," + parts[1] : intPart;
+  return neg ? "\u2212" + out : out;
+}
+
+function formatCsvNum(num, decimals = 2) {
+  if (num === null || num === undefined || !Number.isFinite(num)) return "";
+  const val = Math.abs(num) < EPS ? 0 : num;
+  return val.toFixed(decimals).replace(".", ",");
+}
+
+function isIntVal(v) {
+  return typeof v === "number" && Number.isFinite(v) && Math.abs(v - Math.round(v)) < EPS;
+}
+
+function isRegel(vatMode, year) {
+  if (vatMode === "kur") return false;
+  if (vatMode === "regel_full") return true;
+  if (vatMode === "regel_5y_kur") return year >= 0 && year <= CONFIG.kur_bindungsfrist_years;
+  return false;
+}
+
+function computeEegRate(kwp, feedInMode, overrideCt) {
+  if (overrideCt !== null && overrideCt !== undefined && Number.isFinite(overrideCt)) {
+    return overrideCt / 100;
+  }
+  const r1 = feedInMode === "voll" ? CONFIG.eeg_voll_le10 : CONFIG.eeg_ueberschuss_le10;
+  const r2 = feedInMode === "voll" ? CONFIG.eeg_voll_10_40 : CONFIG.eeg_ueberschuss_10_40;
+  if (kwp <= 10) return r1;
+  return (10 * r1 + (kwp - 10) * r2) / kwp;
+}
+
+function computeAutarkieAndSC(params, G, C_total) {
+  if (params.feed_in_mode === "voll") {
+    return { autarkie: 0, sc_rate: 0, delta_q_bat: 0, q_nobat: 0 };
+  }
+  if (params.self_consumption_mode === "manual") {
+    const rawQ = Math.max(0, (params.manual_self_consumption_pct || 0) / 100);
+    const q = Math.min(rawQ, C_total / G, 1);
+    const a = (q * G) / C_total;
+    return { autarkie: a, sc_rate: q, delta_q_bat: 0, q_nobat: q };
+  }
+  const x = G / C_total;
+  const aDirMax =
+    CONFIG.autarkie_direct_max +
+    (params.has_ev ? CONFIG.autarkie_ev_boost : 0) +
+    (params.has_heatpump ? CONFIG.autarkie_hp_boost : 0);
+  const aDirect = aDirMax * (1 - Math.exp(-CONFIG.autarkie_k1 * x));
+  const eta = CONFIG.battery_roundtrip_eff;
+  let aBat = 0;
+  if (params.battery_kwh > 0) {
+    const b = (params.battery_kwh * eta) / (C_total / 1000);
+    aBat = CONFIG.autarkie_bat_max * (1 - Math.exp(-CONFIG.autarkie_k2 * b)) * (1 - Math.exp(-CONFIG.autarkie_k3 * x));
+  }
+  const a = Math.min(CONFIG.autarkie_auto_cap, aDirect + aBat, x);
+  const q = (a * C_total) / G;
+  const aNobat = Math.min(CONFIG.autarkie_auto_cap, aDirect, x);
+  const qNobat = (aNobat * C_total) / G;
+  const deltaQBat = params.battery_kwh > 0 ? Math.max(0, q - qNobat) : 0;
+  return { autarkie: a, sc_rate: q, delta_q_bat: deltaQBat, q_nobat: qNobat };
+}
+
+function computeLoanSchedule(loanAmount, interestPct, termYears, horizonYears) {
+  const years = [];
+  const M = Math.round(termYears) * 12;
+  const rm = interestPct / 100 / 12;
+  let Am = 0;
+  if (loanAmount > EPS && M > 0) {
+    if (rm > EPS) {
+      const f = Math.pow(1 + rm, M);
+      Am = loanAmount * ((rm * f) / (f - 1));
+    } else {
+      Am = loanAmount / M;
+    }
+  }
+  let bal = loanAmount;
+  let totalInterest = 0;
+  for (let t = 1; t <= horizonYears; t++) {
+    let payY = 0;
+    let intY = 0;
+    let prinY = 0;
+    if (t <= termYears && bal > EPS) {
+      for (let m = 0; m < 12; m++) {
+        if (bal <= EPS) break;
+        const im = bal * rm;
+        const pm = Math.min(bal, Am - im);
+        payY += im + pm;
+        intY += im;
+        prinY += pm;
+        bal = Math.max(0, bal - pm);
+        if (bal < 1e-8) bal = 0;
+      }
+    }
+    totalInterest += intY;
+    years.push({
+      loan_payment: payY,
+      loan_interest: intY,
+      loan_principal: prinY,
+      loan_balance: bal
+    });
+  }
+  return { monthly_payment: Am, total_interest: totalInterest, years };
+}
+
+function computePayback(cumArr) {
+  let minCum = Infinity;
+  for (let i = 0; i < cumArr.length; i++) {
+    if (cumArr[i] < minCum) minCum = cumArr[i];
+  }
+  if (minCum >= -EPS) {
+    return { first: 0, sustained: 0 };
+  }
+  let first = null;
+  for (let t = 1; t < cumArr.length; t++) {
+    if (cumArr[t - 1] < -EPS && cumArr[t] >= -EPS) {
+      const denom = cumArr[t] - cumArr[t - 1];
+      first = (t - 1) + (-cumArr[t - 1]) / denom;
+      break;
+    }
+  }
+  const N = cumArr.length - 1;
+  let sustained = null;
+  if (cumArr[N] >= -EPS) {
+    let lastNeg = -1;
+    for (let k = N - 1; k >= 0; k--) {
+      if (cumArr[k] < -EPS) {
+        lastNeg = k;
+        break;
+      }
+    }
+    if (lastNeg >= 0) {
+      const denom = cumArr[lastNeg + 1] - cumArr[lastNeg];
+      sustained = lastNeg + (-cumArr[lastNeg]) / denom;
+    } else {
+      sustained = 0;
+    }
+  }
+  return { first, sustained };
+}
+
+function computeStaticPayback(c0Eff, y1, cumArr) {
+  let minCum = Infinity;
+  for (let i = 0; i < cumArr.length; i++) {
+    if (cumArr[i] < minCum) minCum = cumArr[i];
+  }
+  if (c0Eff <= EPS) {
+    if (minCum >= -EPS) return { value: 0, status: "ok" };
+    return { value: null, status: "not_applicable_zero_equity" };
+  }
+  if (y1 <= EPS) {
+    return { value: null, status: "not_applicable_nonpositive_y1" };
+  }
+  return { value: c0Eff / y1, status: "ok" };
+}
+
+function npvAt(cfs, r) {
+  let s = 0;
+  let d = 1;
+  const f = 1 + r;
+  for (let t = 0; t < cfs.length; t++) {
+    s += cfs[t] / d;
+    d *= f;
+  }
+  return s;
+}
+
+function computeIRR(cfs) {
+  let hasNeg = false;
+  let hasPos = false;
+  for (let i = 0; i < cfs.length; i++) {
+    if (cfs[i] < -EPS) hasNeg = true;
+    if (cfs[i] > EPS) hasPos = true;
+  }
+  if (!hasNeg && hasPos) return { value: null, status: "undefined_no_outflow" };
+  if (!hasNeg || !hasPos) return { value: null, status: "no_sign_change" };
+
+  const roots = [];
+  const step = 0.001;
+  const rMin = -0.99;
+  const rMax = 10.0;
+  let prevR = rMin;
+  let prevV = npvAt(cfs, prevR);
+  if (Math.abs(prevV) < 1e-12) roots.push(prevR);
+
+  const steps = Math.round((rMax - rMin) / step);
+  for (let i = 1; i <= steps; i++) {
+    const curR = rMin + i * step;
+    const curV = npvAt(cfs, curR);
+    if (Math.abs(curV) < 1e-12) {
+      roots.push(curR);
+    } else if ((prevV < 0 && curV > 0) || (prevV > 0 && curV < 0)) {
+      let lo = prevR;
+      let hi = curR;
+      let vLo = prevV;
+      for (let iter = 0; iter < 200; iter++) {
+        const mid = 0.5 * (lo + hi);
+        const vMid = npvAt(cfs, mid);
+        if (Math.abs(vMid) < 1e-12 || (hi - lo) < 1e-12) {
+          lo = mid;
+          hi = mid;
+          break;
+        }
+        if ((vLo < 0 && vMid < 0) || (vLo > 0 && vMid > 0)) {
+          lo = mid;
+          vLo = vMid;
+        } else {
+          hi = mid;
+        }
+      }
+      roots.push(0.5 * (lo + hi));
+    }
+    prevR = curR;
+    prevV = curV;
+  }
+
+  if (roots.length === 0) return { value: null, status: "out_of_range" };
+  let best = roots[0];
+  for (let i = 1; i < roots.length; i++) {
+    if (roots[i] > best) best = roots[i];
+  }
+  return { value: best, status: "ok" };
+}
+
+function stepEtfAccount(valueStart, basisStart, returnRate, basiszinsRate) {
+  const valueEnd = valueStart * (1 + returnRate);
+  const vp = Math.max(0, Math.min(valueStart * basiszinsRate * CONFIG.basiszins_factor, valueEnd - valueStart));
+  const tax = CONFIG.abgeltung * vp * (1 - CONFIG.teilfreistellung);
+  const valueAfterTax = valueEnd - tax;
+  const basisAfter = basisStart + vp;
+  return { value: valueAfterTax, basis: basisAfter, vorabpauschale: vp, tax };
+}
+
+function liquidateEtf(value, basis) {
+  const gain = Math.max(0, value - basis);
+  const tax = CONFIG.abgeltung * gain * (1 - CONFIG.teilfreistellung);
+  return value - tax;
+}
+
+function validateInputs(p) {
+  const errors = [];
+  const addErr = (code, field) => errors.push({ code, field });
+
+  if (typeof p.kwp !== "number" || !Number.isFinite(p.kwp) || p.kwp < 1 - EPS || p.kwp > 40 + EPS) addErr("ERR-01", "kwp");
+  if (typeof p.battery_kwh !== "number" || !Number.isFinite(p.battery_kwh) || p.battery_kwh < -EPS || p.battery_kwh > 40 + EPS) addErr("ERR-02", "battery_kwh");
+  if (typeof p.total_cost_eur !== "number" || !Number.isFinite(p.total_cost_eur) || p.total_cost_eur < -EPS || p.total_cost_eur > 200000 + EPS) addErr("ERR-03", "total_cost_eur");
+  if (typeof p.subsidy_eur !== "number" || !Number.isFinite(p.subsidy_eur) || p.subsidy_eur < -EPS) addErr("ERR-04", "subsidy_eur");
+  if (p.yield_mode !== "auto" && p.yield_mode !== "manual") addErr("ERR-05", "yield_mode");
+  if (p.yield_mode === "manual") {
+    if (p.manual_yield_kwh === null || p.manual_yield_kwh === undefined || !Number.isFinite(p.manual_yield_kwh) || p.manual_yield_kwh <= EPS) {
+      addErr("ERR-06", "manual_yield_kwh");
+    }
+  }
+  if (typeof p.base_consumption_kwh !== "number" || !Number.isFinite(p.base_consumption_kwh) || p.base_consumption_kwh <= EPS) addErr("ERR-07", "base_consumption_kwh");
+  if (typeof p.electricity_price_eur !== "number" || !Number.isFinite(p.electricity_price_eur) || p.electricity_price_eur < -EPS || p.electricity_price_eur > 2.0 + EPS) addErr("ERR-08", "electricity_price_eur");
+  if (typeof p.electricity_growth_pct !== "number" || !Number.isFinite(p.electricity_growth_pct) || p.electricity_growth_pct < -5.0 - EPS || p.electricity_growth_pct > 15.0 + EPS) addErr("ERR-09", "electricity_growth_pct");
+  if (!isIntVal(p.horizon_years) || p.horizon_years < 10 || p.horizon_years > 30) addErr("ERR-10", "horizon_years");
+  if (p.financing_mode !== "cash" && p.financing_mode !== "loan") addErr("ERR-11", "financing_mode");
+  if (typeof p.loan_interest_pct !== "number" || !Number.isFinite(p.loan_interest_pct) || p.loan_interest_pct < -EPS || p.loan_interest_pct > 20.0 + EPS) addErr("ERR-12", "loan_interest_pct");
+  if (!isIntVal(p.loan_term_years) || p.loan_term_years < 1 || p.loan_term_years > 25) addErr("ERR-13", "loan_term_years");
+  if (p.down_payment_eur !== null && p.down_payment_eur !== undefined) {
+    if (typeof p.down_payment_eur !== "number" || !Number.isFinite(p.down_payment_eur) || p.down_payment_eur < -EPS) {
+      addErr("ERR-14", "down_payment_eur");
+    }
+  }
+  if (p.vat_mode !== "kur" && p.vat_mode !== "regel_5y_kur" && p.vat_mode !== "regel_full") addErr("ERR-15", "vat_mode");
+  if (typeof p.purchase_vat_pct !== "number" || !Number.isFinite(p.purchase_vat_pct) || p.purchase_vat_pct < -EPS || p.purchase_vat_pct > 25 + EPS) addErr("ERR-16", "purchase_vat_pct");
+  if (typeof p.opex_vat_eligible_pct !== "number" || !Number.isFinite(p.opex_vat_eligible_pct) || p.opex_vat_eligible_pct < -EPS || p.opex_vat_eligible_pct > 100 + EPS) addErr("ERR-17", "opex_vat_eligible_pct");
+  if (typeof p.replace_vat_pct !== "number" || !Number.isFinite(p.replace_vat_pct) || p.replace_vat_pct < -EPS || p.replace_vat_pct > 25 + EPS) addErr("ERR-18", "replace_vat_pct");
+  if (p.self_consumption_mode === "manual") {
+    if (p.manual_self_consumption_pct === null || p.manual_self_consumption_pct === undefined || !Number.isFinite(p.manual_self_consumption_pct) || p.manual_self_consumption_pct < -EPS || p.manual_self_consumption_pct > 100 + EPS) {
+      addErr("ERR-19", "manual_self_consumption_pct");
+    }
+  }
+  if (p.battery_kwh > EPS && p.battery_cost_eur !== null && p.battery_cost_eur !== undefined) {
+    if (typeof p.battery_cost_eur !== "number" || !Number.isFinite(p.battery_cost_eur) || p.battery_cost_eur < -EPS || p.battery_cost_eur > p.total_cost_eur + EPS) {
+      addErr("ERR-20", "battery_cost_eur");
+    }
+  }
+  if (typeof p.ev_consumption_kwh !== "number" || !Number.isFinite(p.ev_consumption_kwh) || p.ev_consumption_kwh < -EPS || p.ev_consumption_kwh > 20000 + EPS) {
+    addErr("ERR-21", "ev_consumption_kwh");
+  }
+  if (typeof p.heatpump_consumption_kwh !== "number" || !Number.isFinite(p.heatpump_consumption_kwh) || p.heatpump_consumption_kwh < -EPS || p.heatpump_consumption_kwh > 30000 + EPS) {
+    addErr("ERR-21", "heatpump_consumption_kwh");
+  }
+  if (p.eeg_rate_override_ct !== null && p.eeg_rate_override_ct !== undefined) {
+    if (typeof p.eeg_rate_override_ct !== "number" || !Number.isFinite(p.eeg_rate_override_ct) || p.eeg_rate_override_ct < -EPS || p.eeg_rate_override_ct > 50 + EPS) {
+      addErr("ERR-22", "eeg_rate_override_ct");
+    }
+  }
+  if (typeof p.post_eeg_feed_in_eur !== "number" || !Number.isFinite(p.post_eeg_feed_in_eur) || p.post_eeg_feed_in_eur < -EPS || p.post_eeg_feed_in_eur > 0.50 + EPS) {
+    addErr("ERR-23", "post_eeg_feed_in_eur");
+  }
+  if (typeof p.degradation_pct !== "number" || !Number.isFinite(p.degradation_pct) || p.degradation_pct < -EPS || p.degradation_pct > 5.0 + EPS) {
+    addErr("ERR-24", "degradation_pct");
+  }
+  if (typeof p.annual_opex_eur !== "number" || !Number.isFinite(p.annual_opex_eur) || p.annual_opex_eur < -EPS || p.annual_opex_eur > 5000 + EPS) {
+    addErr("ERR-25", "annual_opex_eur");
+  }
+  if (typeof p.opex_growth_pct !== "number" || !Number.isFinite(p.opex_growth_pct) || p.opex_growth_pct < -5.0 - EPS || p.opex_growth_pct > 15.0 + EPS) {
+    addErr("ERR-26", "opex_growth_pct");
+  }
+  if (!isIntVal(p.inverter_replace_year) || p.inverter_replace_year < 0 || p.inverter_replace_year > 30 || typeof p.inverter_replace_eur !== "number" || !Number.isFinite(p.inverter_replace_eur) || p.inverter_replace_eur < -EPS || p.inverter_replace_eur > 20000 + EPS) {
+    addErr("ERR-27", "inverter_replace");
+  }
+  if (!isIntVal(p.battery_replace_year) || p.battery_replace_year < 0 || p.battery_replace_year > 30 || typeof p.battery_replace_eur !== "number" || !Number.isFinite(p.battery_replace_eur) || p.battery_replace_eur < -EPS || p.battery_replace_eur > 30000 + EPS) {
+    addErr("ERR-28", "battery_replace");
+  }
+  if (typeof p.etf_return_pct !== "number" || !Number.isFinite(p.etf_return_pct) || p.etf_return_pct < -10.0 - EPS || p.etf_return_pct > 20.0 + EPS || typeof p.etf_basiszins_pct !== "number" || !Number.isFinite(p.etf_basiszins_pct) || p.etf_basiszins_pct < -EPS || p.etf_basiszins_pct > 15.0 + EPS) {
+    addErr("ERR-29", "etf");
+  }
+  return errors;
+}
+
+function runCore(rawParams) {
+  const p = Object.assign({}, CONFIG.defaults, rawParams);
+  const N = Math.round(p.horizon_years);
+  const C_total =
+    p.base_consumption_kwh +
+    (p.has_ev ? p.ev_consumption_kwh : 0) +
+    (p.has_heatpump ? p.heatpump_consumption_kwh : 0);
+
+  const G =
+    p.yield_mode === "manual"
+      ? p.manual_yield_kwh
+      : p.kwp *
+        (CONFIG.region_yield[p.region] || CONFIG.region_yield.central) *
+        (CONFIG.orientation_factor[p.orientation] || 1) *
+        (CONFIG.tilt_factor[String(p.tilt)] || 1) *
+        (CONFIG.shading_factor[p.shading] || 1);
+
+  const eeg_rate = computeEegRate(p.kwp, p.feed_in_mode, p.eeg_rate_override_ct);
+  const { autarkie, sc_rate, delta_q_bat } = computeAutarkieAndSC(p, G, C_total);
+
+  const C_net = Math.max(0, p.total_cost_eur - p.subsidy_eur);
+  let loan_amount = 0;
+  let equity_t0_pre = C_net;
+  let down_payment_eff = C_net;
+  if (p.financing_mode === "loan") {
+    const D =
+      p.down_payment_eur === null || p.down_payment_eur === undefined
+        ? 0.20 * C_net
+        : Math.min(Math.max(0, p.down_payment_eur), C_net);
+    down_payment_eff = D;
+    loan_amount = Math.max(0, C_net - D);
+    equity_t0_pre = D;
+  }
+
+  const loanSched = computeLoanSchedule(loan_amount, p.loan_interest_pct, p.loan_term_years, N);
+
+  const V0 =
+    isRegel(p.vat_mode, 0) && p.purchase_vat_pct > 0
+      ? p.total_cost_eur * (p.purchase_vat_pct / (100 + p.purchase_vat_pct))
+      : 0;
+  const C0_eff = equity_t0_pre - V0;
+  const cf0 = -C0_eff;
+  const cum0 = -C0_eff;
+
+  const eta = CONFIG.battery_roundtrip_eff;
+  const deg = p.degradation_pct / 100;
+  const gElec = p.electricity_growth_pct / 100;
+  const gOpex = p.opex_growth_pct / 100;
+  const ust = CONFIG.ust_standard_rate;
+
+  const rows = [];
+  rows.push({
+    year: 0,
+    yield_kwh: 0,
+    sc_kwh: 0,
+    bat_loss_kwh: 0,
+    fi_kwh: 0,
+    elec_price: 0,
+    fi_rate: 0,
+    saving: 0,
+    feed_in: 0,
+    opex: 0,
+    rep: 0,
+    loan_payment: 0,
+    loan_interest: 0,
+    loan_principal: 0,
+    loan_balance: loan_amount,
+    vorsteuer: V0,
+    ev_ust: 0,
+    fi_pass: 0,
+    vat_net: V0,
+    cf: cf0,
+    cum: cum0,
+    etf_only_net: 0,
+    pv_reinvest_net: 0,
+    etf_diff: 0
+  });
+
+  const cumArr = [cum0];
+  const cfArr = [cf0];
+
+  let totalYield = 0;
+  let totalSc = 0;
+  let totalBatLoss = 0;
+  let totalFi = 0;
+  let totalSaving = 0;
+  let totalFeedIn = 0;
+  let totalOpex = 0;
+  let totalRep = 0;
+  let totalLoanPayment = 0;
+  let totalOngoingVorsteuer = 0;
+  let totalEvUst = 0;
+  let totalFiPass = 0;
+  let totalVatNet = V0;
+  let sumElecPrice = 0;
+
+  let cum = cum0;
+  for (let t = 1; t <= N; t++) {
+    const Gt = G * Math.pow(1 - deg, t - 1);
+    const Esc = Gt * sc_rate;
+    let batLoss = 0;
+    if (p.self_consumption_mode === "auto" && p.battery_kwh > 0 && p.feed_in_mode === "ueberschuss") {
+      batLoss = Math.min(Math.max(0, Gt - Esc), Gt * delta_q_bat * (1 / eta - 1));
+    }
+    const Efi = Math.max(0, Gt - Esc - batLoss);
+    const pt = p.electricity_price_eur * Math.pow(1 + gElec, t - 1);
+    const rfi = t <= CONFIG.eeg_duration_years ? eeg_rate : p.post_eeg_feed_in_eur;
+    const saving = Esc * pt;
+    const feed_in = Efi * rfi;
+    const opex = p.annual_opex_eur * Math.pow(1 + gOpex, t - 1);
+
+    let rep = 0;
+    if (p.inverter_replace_year >= 1 && t === Math.round(p.inverter_replace_year)) {
+      rep += p.inverter_replace_eur;
+    }
+    if (p.battery_kwh > 0 && p.battery_replace_year >= 1 && t === Math.round(p.battery_replace_year)) {
+      rep += p.battery_replace_eur;
+    }
+
+    const ls = loanSched.years[t - 1];
+    let vs = 0;
+    let fi_pass = 0;
+    let ev_ust = 0;
+    if (isRegel(p.vat_mode, t)) {
+      const vsOpex = opex * (p.opex_vat_eligible_pct / 100) * (ust / (1 + ust));
+      const vsRep = p.replace_vat_pct > 0 ? rep * (p.replace_vat_pct / (100 + p.replace_vat_pct)) : 0;
+      const entFactor = p.vat_entnahme_private ? Math.max(0, 1 - sc_rate) : 1;
+      vs = (vsOpex + vsRep) * entFactor;
+      fi_pass = feed_in * ust;
+      if (p.purchase_vat_pct > 0 && p.feed_in_mode === "ueberschuss" && !p.vat_entnahme_private) {
+        ev_ust = Esc * (pt / (1 + ust)) * ust;
+      }
+    }
+    const vat_net = vs - ev_ust;
+    const cf = saving + feed_in - opex - rep - ls.loan_payment + vat_net;
+    cum += cf;
+
+    cumArr.push(cum);
+    cfArr.push(cf);
+
+    totalYield += Gt;
+    totalSc += Esc;
+    totalBatLoss += batLoss;
+    totalFi += Efi;
+    totalSaving += saving;
+    totalFeedIn += feed_in;
+    totalOpex += opex;
+    totalRep += rep;
+    totalLoanPayment += ls.loan_payment;
+    totalOngoingVorsteuer += vs;
+    totalEvUst += ev_ust;
+    totalFiPass += fi_pass;
+    totalVatNet += vat_net;
+    sumElecPrice += pt;
+
+    rows.push({
+      year: t,
+      yield_kwh: Gt,
+      sc_kwh: Esc,
+      bat_loss_kwh: batLoss,
+      fi_kwh: Efi,
+      elec_price: pt,
+      fi_rate: rfi,
+      saving,
+      feed_in,
+      opex,
+      rep,
+      loan_payment: ls.loan_payment,
+      loan_interest: ls.loan_interest,
+      loan_principal: ls.loan_principal,
+      loan_balance: ls.loan_balance,
+      vorsteuer: vs,
+      ev_ust,
+      fi_pass,
+      vat_net,
+      cf,
+      cum,
+      etf_only_net: 0,
+      pv_reinvest_net: 0,
+      etf_diff: 0
+    });
+  }
+
+  const remainingLoanBalance = rows[N].loan_balance;
+  const lifetimeNetProfit = cum - remainingLoanBalance;
+  const row1 = rows[1];
+  const year1OperatingNet = row1.saving + row1.feed_in - row1.opex + row1.vat_net;
+  const year1NetCashflow = row1.cf;
+
+  const staticPb = computeStaticPayback(C0_eff, year1OperatingNet - row1.loan_payment, cumArr);
+  const dynamicPb = computePayback(cumArr);
+
+  const irrCfs = cfArr.slice();
+  irrCfs[N] -= remainingLoanBalance;
+  const irr = computeIRR(irrCfs);
+
+  // ETF comparison (always computed for rows if compare_etf is true)
+  let etfSummary = null;
+  if (p.compare_etf) {
+    const rEtf = p.etf_return_pct / 100;
+    const bz = p.etf_basiszins_pct / 100;
+    let vA = 0, bA = 0, vB = 0, bB = 0;
+    if (cf0 < 0) {
+      vA += -cf0;
+      bA += -cf0;
+    } else if (cf0 > 0) {
+      vB += cf0;
+      bB += cf0;
+    }
+    rows[0].etf_only_net = liquidateEtf(vA, bA);
+    rows[0].pv_reinvest_net = liquidateEtf(vB, bB) - loan_amount;
+    rows[0].etf_diff = rows[0].pv_reinvest_net - rows[0].etf_only_net;
+
+    for (let t = 1; t <= N; t++) {
+      const sA = stepEtfAccount(vA, bA, rEtf, bz);
+      vA = sA.value; bA = sA.basis;
+      const sB = stepEtfAccount(vB, bB, rEtf, bz);
+      vB = sB.value; bB = sB.basis;
+
+      const cft = rows[t].cf;
+      if (cft >= 0) {
+        vB += cft;
+        bB += cft;
+      } else {
+        vA += -cft;
+        bA += -cft;
+      }
+      const liqA = liquidateEtf(vA, bA);
+      const liqB = liquidateEtf(vB, bB);
+      const pvReinvNet = liqB - rows[t].loan_balance;
+      rows[t].etf_only_net = liqA;
+      rows[t].pv_reinvest_net = pvReinvNet;
+      rows[t].etf_diff = pvReinvNet - liqA;
+    }
+    etfSummary = {
+      etf_only_net_eur: rows[N].etf_only_net,
+      pv_reinvest_net_eur: rows[N].pv_reinvest_net,
+      etf_diff_eur: rows[N].etf_diff
+    };
+  }
+
+  return {
+    params: p,
+    horizon_years: N,
+    total_consumption_kwh: C_total,
+    first_year_yield_kwh: G,
+    eeg_rate_eur: eeg_rate,
+    eeg_rate_ct: eeg_rate * 100,
+    autarkie,
+    sc_rate,
+    delta_q_bat,
+    c_net_eur: C_net,
+    down_payment_eff_eur: down_payment_eff,
+    loan_amount_eur: loan_amount,
+    loan_monthly_payment_eur: loanSched.monthly_payment,
+    loan_total_interest_eur: loanSched.total_interest,
+    remaining_loan_balance_eur: remainingLoanBalance,
+    purchase_vorsteuer_eur: V0,
+    ongoing_vorsteuer_eur: totalOngoingVorsteuer,
+    total_ev_ust_eur: totalEvUst,
+    total_fi_pass_eur: totalFiPass,
+    total_vat_net_eur: totalVatNet,
+    c0_eff_eur: C0_eff,
+    year1_operating_net_eur: year1OperatingNet,
+    year1_net_cashflow_eur: year1NetCashflow,
+    lifetime_net_profit_eur: lifetimeNetProfit,
+    static_payback: staticPb,
+    dynamic_payback: dynamicPb,
+    irr,
+    totals: {
+      yield_kwh: totalYield,
+      sc_kwh: totalSc,
+      bat_loss_kwh: totalBatLoss,
+      fi_kwh: totalFi,
+      saving_eur: totalSaving,
+      feed_in_eur: totalFeedIn,
+      opex_eur: totalOpex,
+      rep_eur: totalRep,
+      loan_payment_eur: totalLoanPayment,
+      avg_elec_price_eur: sumElecPrice / N
+    },
+    etf: etfSummary,
+    rows
+  };
+}
+
+function computeBatteryAnalysis(p, mainRes) {
+  if (p.battery_kwh <= EPS) {
+    return { applicable: false, status: "no_battery" };
+  }
+  if (p.feed_in_mode === "voll") {
+    return { applicable: false, status: "disabled_voll_mode" };
+  }
+  if (p.self_consumption_mode === "manual") {
+    return { applicable: false, status: "disabled_manual_sc" };
+  }
+  const batCost =
+    p.battery_cost_eur === null || p.battery_cost_eur === undefined
+      ? Math.min(p.battery_kwh * CONFIG.battery_default_eur_per_kwh, p.total_cost_eur * 0.5)
+      : p.battery_cost_eur;
+
+  const baseTotalCost = Math.max(0, p.total_cost_eur - batCost);
+  const baseParams = Object.assign({}, p, {
+    battery_kwh: 0,
+    battery_cost_eur: 0,
+    total_cost_eur: baseTotalCost,
+    battery_replace_eur: 0,
+    compare_etf: false
+  });
+  // Loan mode: down_payment_eur null -> auto 20% of C_net0; fixed -> min(down_payment_eur, C_net0) handled naturally in runCore!
+  const baseRes = runCore(baseParams);
+
+  const N = mainRes.horizon_years;
+  const batVs0 =
+    isRegel(p.vat_mode, 0) && p.purchase_vat_pct > 0
+      ? batCost * (p.purchase_vat_pct / (100 + p.purchase_vat_pct))
+      : 0;
+  const batRepYear = Math.round(p.battery_replace_year);
+  const batRep = batRepYear >= 1 && batRepYear <= N ? p.battery_replace_eur : 0;
+  const batRepVs =
+    batRep > 0 && isRegel(p.vat_mode, batRepYear) && p.replace_vat_pct > 0
+      ? batRep * (p.replace_vat_pct / (100 + p.replace_vat_pct)) * (p.vat_entnahme_private ? Math.max(0, 1 - mainRes.sc_rate) : 1)
+      : 0;
+
+  const deltaFeedIn = baseRes.totals.feed_in_eur - mainRes.totals.feed_in_eur;
+  const deltaScKwh = mainRes.totals.sc_kwh - baseRes.totals.sc_kwh;
+
+  const storageCostEurPerKwh =
+    deltaScKwh > EPS
+      ? ((batCost - batVs0) + (batRep - batRepVs) + deltaFeedIn) / deltaScKwh
+      : null;
+
+  // Incremental cashflows & payback
+  const incCum = [];
+  for (let t = 0; t <= N; t++) {
+    incCum.push(mainRes.rows[t].cum - baseRes.rows[t].cum);
+  }
+  const incPayback = computePayback(incCum);
+  const incNetProfit = mainRes.lifetime_net_profit_eur - baseRes.lifetime_net_profit_eur;
+
+  return {
+    applicable: true,
+    status: "ok",
+    battery_cost_eff_eur: batCost,
+    delta_autarkie: mainRes.autarkie - baseRes.autarkie,
+    delta_sc_rate: mainRes.sc_rate - baseRes.sc_rate,
+    delta_sc_kwh: deltaScKwh,
+    total_bat_loss_kwh: mainRes.totals.bat_loss_kwh,
+    delta_feed_in_eur: deltaFeedIn,
+    storage_cost_eur_per_kwh: storageCostEurPerKwh,
+    storage_cost_ct_per_kwh: storageCostEurPerKwh !== null ? storageCostEurPerKwh * 100 : null,
+    avg_elec_price_ct_per_kwh: mainRes.totals.avg_elec_price_eur * 100,
+    incremental_payback_years: incPayback.sustained,
+    incremental_net_profit_eur: incNetProfit,
+    base_net_profit_eur: baseRes.lifetime_net_profit_eur,
+    base_payback_years: baseRes.dynamic_payback.sustained
+  };
+}
+
+function computeVatComparison(p) {
+  const modes = ["kur", "regel_5y_kur", "regel_full"];
+  const results = {};
+  for (const m of modes) {
+    const r = runCore(Object.assign({}, p, { vat_mode: m, compare_etf: false }));
+    results[m] = {
+      mode: m,
+      purchase_vorsteuer_eur: r.purchase_vorsteuer_eur,
+      ongoing_vorsteuer_eur: r.ongoing_vorsteuer_eur,
+      total_ev_ust_eur: r.total_ev_ust_eur,
+      total_fi_pass_eur: r.total_fi_pass_eur,
+      total_vat_net_eur: r.total_vat_net_eur,
+      lifetime_net_profit_eur: r.lifetime_net_profit_eur,
+      sustained_payback_years: r.dynamic_payback.sustained
+    };
+  }
+  const kurProfit = results.kur.lifetime_net_profit_eur;
+  for (const m of modes) {
+    results[m].diff_vs_kur_eur = results[m].lifetime_net_profit_eur - kurProfit;
+  }
+  let rec = "kur";
+  let bestProfit = kurProfit;
+  for (const m of ["regel_5y_kur", "regel_full"]) {
+    if (results[m].lifetime_net_profit_eur > bestProfit + 1e-6) {
+      bestProfit = results[m].lifetime_net_profit_eur;
+      rec = m;
+    }
+  }
+  return { modes: results, recommended_mode: rec };
+}
+
+function computeSensitivity(p, mainRes) {
+  if (p.feed_in_mode === "voll") {
+    return { applicable: false, status: "not_applicable_voll" };
+  }
+  const qMaxPhys = Math.min(1.0, mainRes.total_consumption_kwh / mainRes.first_year_yield_kwh);
+  const prices = CONFIG.sens_prices;
+  const scPcts = CONFIG.sens_sc_pcts;
+  const grid = [];
+  for (const ep of prices) {
+    const rowCells = [];
+    for (const scPct of scPcts) {
+      const capped = scPct / 100 > qMaxPhys + EPS;
+      const effScPct = Math.min(scPct, qMaxPhys * 100);
+      const r = runCore(Object.assign({}, p, {
+        electricity_price_eur: ep,
+        self_consumption_mode: "manual",
+        manual_self_consumption_pct: scPct,
+        compare_etf: false
+      }));
+      rowCells.push({
+        price_eur: ep,
+        target_sc_pct: scPct,
+        effective_sc_pct: effScPct,
+        capped,
+        payback_years: r.dynamic_payback.sustained,
+        net_profit_eur: r.lifetime_net_profit_eur
+      });
+    }
+    grid.push({ price_eur: ep, cells: rowCells });
+  }
+  return {
+    applicable: true,
+    status: "ok",
+    q_max_phys_pct: qMaxPhys * 100,
+    prices,
+    sc_pcts: scPcts,
+    grid
+  };
+}
+
+function computeWarnings(p, mainRes) {
+  const warnings = [];
+  if (p.kwp > 30 + EPS) warnings.push("WARN-01");
+  if (p.subsidy_eur >= p.total_cost_eur - EPS && p.total_cost_eur > EPS) warnings.push("WARN-02");
+  if (p.total_cost_eur <= EPS && p.subsidy_eur >= 0) warnings.push("WARN-02");
+  if (p.purchase_vat_pct <= EPS && p.vat_mode !== "kur") warnings.push("WARN-03");
+  if (p.vat_entnahme_private && p.vat_mode !== "kur") warnings.push("WARN-04");
+  if (p.financing_mode === "loan" && p.loan_term_years > p.horizon_years) warnings.push("WARN-05");
+  if (p.feed_in_mode === "voll" && p.battery_kwh > EPS) warnings.push("WARN-06");
+  // Deduplicate WARN-02 if triggered twice
+  return Array.from(new Set(warnings));
+}
+
+function compute(rawParams) {
+  const p = Object.assign({}, CONFIG.defaults, rawParams);
+  const errors = validateInputs(p);
+  if (errors.length > 0) {
+    return { valid: false, errors, warnings: [], params: p };
+  }
+  const main = runCore(p);
+  const warnings = computeWarnings(p, main);
+  const vatComparison = computeVatComparison(p);
+  const batteryAnalysis = computeBatteryAnalysis(p, main);
+  const sensitivity = computeSensitivity(p, main);
+  return {
+    valid: true,
+    errors: [],
+    warnings,
+    main,
+    vatComparison,
+    batteryAnalysis,
+    sensitivity
+  };
+}
+
+const URL_PARAM_MAP = [
+  ["kwp", "kwp", "num"],
+  ["bat", "battery_kwh", "num"],
+  ["cost", "total_cost_eur", "num"],
+  ["bcost", "battery_cost_eur", "num_null"],
+  ["sub", "subsidy_eur", "num"],
+  ["ym", "yield_mode", "enum", ["auto", "manual"]],
+  ["reg", "region", "enum", ["north", "central", "south"]],
+  ["ori", "orientation", "enum", ["south", "se_sw", "east_west", "east", "west"]],
+  ["tilt", "tilt", "enum", ["15", "30", "45", "flat"]],
+  ["shd", "shading", "enum", ["none", "light", "heavy"]],
+  ["myld", "manual_yield_kwh", "num_null"],
+  ["cons", "base_consumption_kwh", "num"],
+  ["ev", "has_ev", "bool"],
+  ["evk", "ev_consumption_kwh", "num"],
+  ["hp", "has_heatpump", "bool"],
+  ["hpk", "heatpump_consumption_kwh", "num"],
+  ["fim", "feed_in_mode", "enum", ["ueberschuss", "voll"]],
+  ["scm", "self_consumption_mode", "enum", ["auto", "manual"]],
+  ["msc", "manual_self_consumption_pct", "num_null"],
+  ["eeg", "eeg_rate_override_ct", "num_null"],
+  ["peeg", "post_eeg_feed_in_eur", "ct_to_eur"],
+  ["ep", "electricity_price_eur", "num"],
+  ["eg", "electricity_growth_pct", "num"],
+  ["fin", "financing_mode", "enum", ["cash", "loan"]],
+  ["dp", "down_payment_eur", "num_null"],
+  ["ir", "loan_interest_pct", "num"],
+  ["lt", "loan_term_years", "int"],
+  ["vat", "vat_mode", "enum", ["kur", "regel_5y_kur", "regel_full"]],
+  ["pvat", "purchase_vat_pct", "num"],
+  ["ovat", "opex_vat_eligible_pct", "num"],
+  ["rvat", "replace_vat_pct", "num"],
+  ["ent", "vat_entnahme_private", "bool"],
+  ["hor", "horizon_years", "int"],
+  ["deg", "degradation_pct", "num"],
+  ["opex", "annual_opex_eur", "num"],
+  ["og", "opex_growth_pct", "num"],
+  ["iry", "inverter_replace_year", "int"],
+  ["ire", "inverter_replace_eur", "num"],
+  ["bry", "battery_replace_year", "int"],
+  ["bre", "battery_replace_eur", "num"],
+  ["etf", "compare_etf", "bool"],
+  ["er", "etf_return_pct", "num"],
+  ["ebz", "etf_basiszins_pct", "num"]
+];
+
+function isFieldValidForUrl(key, val, allParams) {
+  const test = Object.assign({}, CONFIG.defaults, allParams, { [key]: val });
+  const errs = validateInputs(test);
+  // Check if this specific field caused an error
+  for (const e of errs) {
+    if (e.field === key) return false;
+    if (key === "inverter_replace_year" || key === "inverter_replace_eur") {
+      if (e.field === "inverter_replace") return false;
+    }
+    if (key === "battery_replace_year" || key === "battery_replace_eur") {
+      if (e.field === "battery_replace") return false;
+    }
+    if (key === "etf_return_pct" || key === "etf_basiszins_pct") {
+      if (e.field === "etf") return false;
+    }
+  }
+  return true;
+}
+
+function parseUrlParams(searchStr) {
+  const out = Object.assign({}, CONFIG.defaults);
+  let lang = CONFIG.default_lang || "zh";
+  try {
+    const sp = new URLSearchParams(searchStr || "");
+    const l = sp.get("lang");
+    if (l === "zh" || l === "de") lang = l;
+
+    for (const [shortKey, field, kind, allowed] of URL_PARAM_MAP) {
+      if (!sp.has(shortKey)) continue;
+      const raw = sp.get(shortKey);
+      if (raw === null || raw === "") {
+        if (kind === "num_null") out[field] = null;
+        continue;
+      }
+      if (kind === "enum") {
+        if (allowed.includes(raw)) out[field] = raw;
+      } else if (kind === "bool") {
+        if (raw === "1" || raw === "true") out[field] = true;
+        else if (raw === "0" || raw === "false") out[field] = false;
+      } else if (kind === "int") {
+        const n = parseLocaleNumber(raw);
+        if (Number.isFinite(n) && isIntVal(n) && isFieldValidForUrl(field, Math.round(n), out)) {
+          out[field] = Math.round(n);
+        }
+      } else if (kind === "ct_to_eur") {
+        const n = parseLocaleNumber(raw);
+        if (Number.isFinite(n)) {
+          const eur = n / 100;
+          if (isFieldValidForUrl(field, eur, out)) out[field] = eur;
+        }
+      } else if (kind === "num" || kind === "num_null") {
+        const n = parseLocaleNumber(raw);
+        if (Number.isFinite(n) && isFieldValidForUrl(field, n, out)) {
+          out[field] = n;
+        }
+      }
+    }
+    // Re-check cross-field constraints: manual modes with missing manual values fall back to auto
+    if (out.yield_mode === "manual" && (out.manual_yield_kwh === null || out.manual_yield_kwh <= 0)) {
+      out.yield_mode = "auto";
+    }
+    if (out.self_consumption_mode === "manual" && (out.manual_self_consumption_pct === null || out.manual_self_consumption_pct < 0 || out.manual_self_consumption_pct > 100)) {
+      out.self_consumption_mode = "auto";
+    }
+    if (out.battery_kwh > 0 && out.battery_cost_eur !== null && out.battery_cost_eur > out.total_cost_eur) {
+      out.battery_cost_eur = null;
+    }
+  } catch (_) {
+    // Silent fallback to defaults
+  }
+  return { params: out, lang };
+}
+
+function buildShareUrl(params, lang, fallbackHref) {
+  const base = (CONFIG.shareBaseUrl && CONFIG.shareBaseUrl.trim()) || (CONFIG.share_base_url && CONFIG.share_base_url.trim()) || fallbackHref || (typeof window !== "undefined" ? window.location.href : "https://caifudeguo.de/");
+  const url = new URL(base);
+  const sp = new URLSearchParams();
+  if (lang && lang !== (CONFIG.default_lang || "zh")) {
+    sp.set("lang", lang);
+  }
+  for (const [shortKey, field, kind] of URL_PARAM_MAP) {
+    const val = params[field];
+    const def = CONFIG.defaults[field];
+    if (val === def) continue;
+    if (typeof val === "number" && typeof def === "number" && Math.abs(val - def) < EPS) continue;
+    if (kind === "bool") {
+      sp.set(shortKey, val ? "1" : "0");
+    } else if (kind === "ct_to_eur") {
+      sp.set(shortKey, String(Number((val * 100).toFixed(2))));
+    } else if (val === null || val === undefined) {
+      if (def !== null && def !== undefined) sp.set(shortKey, "");
+    } else {
+      sp.set(shortKey, String(val));
+    }
+  }
+  url.search = sp.toString();
+  return url.toString();
+}
+
+function buildCsv(result) {
+  const hasEtf = Boolean(result.main.params.compare_etf && result.main.etf);
+  const headers = [
+    "Jahr",
+    "Ertrag_kWh",
+    "Eigenverbrauch_kWh",
+    "Speicherverlust_kWh",
+    "Einspeisung_kWh",
+    "Strompreis_EUR_kWh",
+    "Einspeisetarif_EUR_kWh",
+    "Ersparnis_EUR",
+    "Einspeiseverguetung_EUR",
+    "Betriebskosten_EUR",
+    "Ersatzkosten_EUR",
+    "Kreditrate_EUR",
+    "Zinsen_EUR",
+    "Tilgung_EUR",
+    "Restschuld_EUR",
+    "Vorsteuer_EUR",
+    "USt_Eigenverbrauch_EUR",
+    "USt_Einspeisung_Durchlauf_EUR",
+    "USt_Netto_EUR",
+    "Netto_Cashflow_EUR",
+    "Kumuliert_Netto_EUR"
+  ];
+  if (hasEtf) {
+    headers.push("ETF_Nur_Netto_EUR", "PV_Reinvest_Netto_EUR", "ETF_Differenz_EUR");
+  }
+  const lines = [headers.join(";")];
+  for (const r of result.main.rows) {
+    const cols = [
+      String(r.year),
+      formatCsvNum(r.yield_kwh, 2),
+      formatCsvNum(r.sc_kwh, 2),
+      formatCsvNum(r.bat_loss_kwh, 2),
+      formatCsvNum(r.fi_kwh, 2),
+      formatCsvNum(r.elec_price, 4),
+      formatCsvNum(r.fi_rate, 4),
+      formatCsvNum(r.saving, 2),
+      formatCsvNum(r.feed_in, 2),
+      formatCsvNum(r.opex, 2),
+      formatCsvNum(r.rep, 2),
+      formatCsvNum(r.loan_payment, 2),
+      formatCsvNum(r.loan_interest, 2),
+      formatCsvNum(r.loan_principal, 2),
+      formatCsvNum(r.loan_balance, 2),
+      formatCsvNum(r.vorsteuer, 2),
+      formatCsvNum(r.ev_ust, 2),
+      formatCsvNum(r.fi_pass, 2),
+      formatCsvNum(r.vat_net, 2),
+      formatCsvNum(r.cf, 2),
+      formatCsvNum(r.cum, 2)
+    ];
+    if (hasEtf) {
+      cols.push(
+        formatCsvNum(r.etf_only_net, 2),
+        formatCsvNum(r.pv_reinvest_net, 2),
+        formatCsvNum(r.etf_diff, 2)
+      );
+    }
+    lines.push(cols.join(";"));
+  }
+  return "\uFEFF" + lines.join("\r\n") + "\r\n";
+}
+
+function escapeXml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function niceTicks(minV, maxV, count = 5) {
+  let lo = Math.min(minV, 0);
+  let hi = Math.max(maxV, 0);
+  if (Math.abs(hi - lo) < 1) { lo -= 1000; hi += 1000; }
+  const rawStep = (hi - lo) / count;
+  const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const norm = rawStep / mag;
+  let step;
+  if (norm <= 1) step = 1 * mag;
+  else if (norm <= 2) step = 2 * mag;
+  else if (norm <= 5) step = 5 * mag;
+  else step = 10 * mag;
+  const tMin = Math.floor(lo / step) * step;
+  const tMax = Math.ceil(hi / step) * step;
+  const ticks = [];
+  for (let v = tMin; v <= tMax + step * 0.01; v += step) {
+    ticks.push(Math.round(v * 100) / 100);
+  }
+  return { min: tMin, max: tMax, ticks };
+}
+
+function formatAxisEur(v) {
+  if (Math.abs(v) >= 1000) {
+    const k = v / 1000;
+    const dec = Math.abs(k - Math.round(k)) < 0.05 ? 0 : 1;
+    return formatDe(k, dec) + "k €";
+  }
+  return formatDe(v, 0) + " €";
+}
+
+function renderCashflowChartSvg(main, lang) {
+  const rows = main.rows;
+  const N = main.horizon_years;
+  const W = 640, H = 260;
+  const padL = 68, padR = 20, padT = 20, padB = 34;
+  const pw = W - padL - padR;
+  const ph = H - padT - padB;
+
+  let minV = 0, maxV = 0;
+  for (const r of rows) {
+    if (r.cum < minV) minV = r.cum;
+    if (r.cum > maxV) maxV = r.cum;
+  }
+  const { min, max, ticks } = niceTicks(minV, maxV, 4);
+  const xAt = (yr) => padL + (yr / N) * pw;
+  const yAt = (val) => padT + ((max - val) / (max - min)) * ph;
+  const y0 = yAt(0);
+
+  let parts = [];
+  parts.push(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeXml(I18N[lang].charts.trendTitleCash)}">`);
+
+  // Horizontal grid + labels
+  for (const tv of ticks) {
+    const y = yAt(tv);
+    const isZero = Math.abs(tv) < EPS;
+    parts.push(`<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${isZero ? "#475569" : "#e2e8f0"}" stroke-width="${isZero ? "1.5" : "1"}" ${isZero ? 'stroke-dasharray="5,4"' : ""} />`);
+    parts.push(`<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="#475569">${escapeXml(formatAxisEur(tv))}</text>`);
+  }
+
+  // X ticks
+  const xStep = N <= 15 ? 3 : 5;
+  for (let yr = 0; yr <= N; yr += xStep) {
+    const x = xAt(yr);
+    parts.push(`<text x="${x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#475569">${yr}</text>`);
+  }
+  if (N % xStep !== 0) {
+    parts.push(`<text x="${xAt(N).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#475569">${N}</text>`);
+  }
+
+  // Area fill under curve to zero line
+  const pts = rows.map(r => `${xAt(r.year).toFixed(1)},${yAt(r.cum).toFixed(1)}`);
+  const areaPts = `${xAt(0).toFixed(1)},${y0.toFixed(1)} ${pts.join(" ")} ${xAt(N).toFixed(1)},${y0.toFixed(1)}`;
+  parts.push(`<polygon points="${areaPts}" fill="#0f6e4b" fill-opacity="0.10" />`);
+
+  // Main curve
+  parts.push(`<polyline fill="none" stroke="#0f6e4b" stroke-width="2.5" stroke-linejoin="round" points="${pts.join(" ")}" />`);
+
+  // Sustained payback marker
+  const pb = main.dynamic_payback.sustained;
+  if (pb !== null && pb >= 0 && pb <= N) {
+    const px = xAt(pb);
+    parts.push(`<circle cx="${px.toFixed(1)}" cy="${y0.toFixed(1)}" r="5" fill="#d97706" stroke="#ffffff" stroke-width="2" />`);
+    const lblX = Math.min(W - padR - 42, Math.max(padL + 42, px));
+    const lblY = Math.max(padT + 14, y0 - 12);
+    parts.push(`<text x="${lblX.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">${escapeXml(formatDe(pb, 1))} ${lang === "de" ? "J." : "年"}</text>`);
+  }
+
+  parts.push("</svg>");
+  return parts.join("");
+}
+
+function renderEtfChartSvg(main, lang) {
+  const rows = main.rows;
+  const N = main.horizon_years;
+  const W = 640, H = 260;
+  const padL = 68, padR = 20, padT = 20, padB = 34;
+  const pw = W - padL - padR;
+  const ph = H - padT - padB;
+
+  let minV = 0, maxV = 0;
+  for (const r of rows) {
+    minV = Math.min(minV, r.etf_only_net, r.pv_reinvest_net);
+    maxV = Math.max(maxV, r.etf_only_net, r.pv_reinvest_net);
+  }
+  const { min, max, ticks } = niceTicks(minV, maxV, 4);
+  const xAt = (yr) => padL + (yr / N) * pw;
+  const yAt = (val) => padT + ((max - val) / (max - min)) * ph;
+
+  let parts = [];
+  parts.push(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeXml(I18N[lang].charts.trendTitleEtf)}">`);
+
+  for (const tv of ticks) {
+    const y = yAt(tv);
+    const isZero = Math.abs(tv) < EPS;
+    parts.push(`<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${isZero ? "#475569" : "#e2e8f0"}" stroke-width="${isZero ? "1.5" : "1"}" />`);
+    parts.push(`<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="#475569">${escapeXml(formatAxisEur(tv))}</text>`);
+  }
+
+  const xStep = N <= 15 ? 3 : 5;
+  for (let yr = 0; yr <= N; yr += xStep) {
+    parts.push(`<text x="${xAt(yr).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#475569">${yr}</text>`);
+  }
+  if (N % xStep !== 0) {
+    parts.push(`<text x="${xAt(N).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#475569">${N}</text>`);
+  }
+
+  const pvPts = rows.map(r => `${xAt(r.year).toFixed(1)},${yAt(r.pv_reinvest_net).toFixed(1)}`).join(" ");
+  const etfPts = rows.map(r => `${xAt(r.year).toFixed(1)},${yAt(r.etf_only_net).toFixed(1)}`).join(" ");
+  parts.push(`<polyline fill="none" stroke="#1d4ed8" stroke-width="2.5" stroke-dasharray="6,4" points="${etfPts}" />`);
+  parts.push(`<polyline fill="none" stroke="#0f6e4b" stroke-width="2.5" points="${pvPts}" />`);
+
+  parts.push("</svg>");
+  return parts.join("");
+}
+
+function renderAnnualBarChartSvg(main, lang) {
+  const rows = main.rows.slice(1); // Year 1..N
+  const N = rows.length;
+  const W = 640, H = 250;
+  const padL = 68, padR = 16, padT = 18, padB = 34;
+  const pw = W - padL - padR;
+  const ph = H - padT - padB;
+
+  let minV = 0, maxV = 0;
+  for (const r of rows) {
+    const pos = r.saving + r.feed_in + Math.max(0, r.vat_net);
+    const neg = -(r.opex + r.rep + r.loan_payment + Math.max(0, -r.vat_net));
+    if (pos > maxV) maxV = pos;
+    if (neg < minV) minV = neg;
+  }
+  const { min, max, ticks } = niceTicks(minV, maxV, 4);
+  const yAt = (val) => padT + ((max - val) / (max - min)) * ph;
+  const y0 = yAt(0);
+  const slotW = pw / N;
+  const barW = Math.max(4, Math.min(18, slotW * 0.68));
+
+  let parts = [];
+  parts.push(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeXml(I18N[lang].charts.annualTitle)}">`);
+
+  for (const tv of ticks) {
+    const y = yAt(tv);
+    const isZero = Math.abs(tv) < EPS;
+    parts.push(`<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${isZero ? "#475569" : "#e2e8f0"}" stroke-width="${isZero ? "1.5" : "1"}" />`);
+    parts.push(`<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="#475569">${escapeXml(formatAxisEur(tv))}</text>`);
+  }
+
+  const xStep = N <= 15 ? 2 : 5;
+  for (let i = 0; i < N; i++) {
+    const r = rows[i];
+    const cx = padL + (i + 0.5) * slotW;
+    const x = cx - barW / 2;
+
+    // Positive stack: saving, feed_in, vat_net>0
+    let accPos = 0;
+    const posSegs = [
+      [r.saving, "#0f6e4b"],
+      [r.feed_in, "#f59e0b"],
+      [Math.max(0, r.vat_net), "#3b82f6"]
+    ];
+    for (const [val, color] of posSegs) {
+      if (val > EPS) {
+        const yTop = yAt(accPos + val);
+        const yBot = yAt(accPos);
+        parts.push(`<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(0.5, yBot - yTop).toFixed(1)}" fill="${color}" />`);
+        accPos += val;
+      }
+    }
+
+    // Negative stack: opex, rep, loan, vat_net<0
+    let accNeg = 0;
+    const negSegs = [
+      [r.opex, "#64748b"],
+      [r.rep, "#dc2626"],
+      [r.loan_payment, "#7c3aed"],
+      [Math.max(0, -r.vat_net), "#0ea5e9"]
+    ];
+    for (const [val, color] of negSegs) {
+      if (val > EPS) {
+        const yTop = yAt(accNeg);
+        const yBot = yAt(accNeg - val);
+        parts.push(`<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(0.5, yBot - yTop).toFixed(1)}" fill="${color}" />`);
+        accNeg -= val;
+      }
+    }
+
+    if (r.year === 1 || r.year === N || r.year % xStep === 0) {
+      parts.push(`<text x="${cx.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#475569">${r.year}</text>`);
+    }
+  }
+
+  parts.push("</svg>");
+  return parts.join("");
+}
+
+const STATE = {
+  lang: CONFIG.default_lang || "zh",
+  params: Object.assign({}, CONFIG.defaults),
+  activePreset: "P2",
+  activeTab: "vat",
+  trendView: "etf",
+  lastResult: null
+};
+
+function fmtTpl(tpl, map) {
+  return String(tpl).replace(/\{(\w+)\}/g, (_, k) => (map[k] !== undefined ? map[k] : ""));
+}
+
+function $(id) { return document.getElementById(id); }
+
+function numToInputStr(v, dec) {
+  if (v === null || v === undefined || !Number.isFinite(v)) return "";
+  if (dec !== undefined) return String(Number(v.toFixed(dec))).replace(".", ",");
+  return String(v).replace(".", ",");
+}
+
+function syncInputsFromState() {
+  const p = STATE.params;
+  $("in-kwp").value = numToInputStr(p.kwp);
+  $("in-battery_kwh").value = numToInputStr(p.battery_kwh);
+  $("in-total_cost_eur").value = numToInputStr(p.total_cost_eur);
+  $("in-battery_cost_eur").value = numToInputStr(p.battery_cost_eur);
+  $("in-subsidy_eur").value = numToInputStr(p.subsidy_eur);
+  $("in-region").value = p.region;
+  $("in-orientation").value = p.orientation;
+  $("in-tilt").value = String(p.tilt);
+  $("in-shading").value = p.shading;
+  $("in-manual_yield_kwh").value = numToInputStr(p.manual_yield_kwh);
+  $("in-base_consumption_kwh").value = numToInputStr(p.base_consumption_kwh);
+  $("in-has_ev").checked = Boolean(p.has_ev);
+  $("in-ev_consumption_kwh").value = numToInputStr(p.ev_consumption_kwh);
+  $("in-has_heatpump").checked = Boolean(p.has_heatpump);
+  $("in-heatpump_consumption_kwh").value = numToInputStr(p.heatpump_consumption_kwh);
+  $("in-manual_self_consumption_pct").value = numToInputStr(p.manual_self_consumption_pct);
+  $("in-eeg_rate_override_ct").value = numToInputStr(p.eeg_rate_override_ct);
+  $("in-post_eeg_feed_in_ct").value = numToInputStr(p.post_eeg_feed_in_eur * 100, 2);
+  $("in-electricity_price_eur").value = numToInputStr(p.electricity_price_eur);
+  $("in-electricity_growth_pct").value = numToInputStr(p.electricity_growth_pct);
+  $("in-down_payment_eur").value = numToInputStr(p.down_payment_eur);
+  $("in-loan_interest_pct").value = numToInputStr(p.loan_interest_pct);
+  $("in-loan_term_years").value = numToInputStr(p.loan_term_years);
+  $("in-vat_mode").value = p.vat_mode;
+  $("in-purchase_vat_pct").value = numToInputStr(p.purchase_vat_pct);
+  $("in-opex_vat_eligible_pct").value = numToInputStr(p.opex_vat_eligible_pct);
+  $("in-replace_vat_pct").value = numToInputStr(p.replace_vat_pct);
+  $("in-vat_entnahme_private").checked = Boolean(p.vat_entnahme_private);
+  $("in-horizon_years").value = numToInputStr(p.horizon_years);
+  $("in-degradation_pct").value = numToInputStr(p.degradation_pct);
+  $("in-annual_opex_eur").value = numToInputStr(p.annual_opex_eur);
+  $("in-opex_growth_pct").value = numToInputStr(p.opex_growth_pct);
+  $("in-inverter_replace_year").value = numToInputStr(p.inverter_replace_year);
+  $("in-inverter_replace_eur").value = numToInputStr(p.inverter_replace_eur);
+  $("in-battery_replace_year").value = numToInputStr(p.battery_replace_year);
+  $("in-battery_replace_eur").value = numToInputStr(p.battery_replace_eur);
+  $("in-compare_etf").checked = Boolean(p.compare_etf);
+  $("in-etf_return_pct").value = numToInputStr(p.etf_return_pct);
+  $("in-etf_basiszins_pct").value = numToInputStr(p.etf_basiszins_pct);
+
+  setSeg("seg-yield_mode", p.yield_mode);
+  setSeg("seg-feed_in_mode", p.feed_in_mode);
+  setSeg("seg-self_consumption_mode", p.self_consumption_mode);
+  setSeg("seg-financing_mode", p.financing_mode);
+  updateConditionalVisibility();
+}
+
+function setSeg(id, val) {
+  const el = $(id);
+  if (!el) return;
+  for (const btn of el.querySelectorAll("button")) {
+    btn.setAttribute("aria-pressed", btn.dataset.val === val ? "true" : "false");
+  }
+}
+
+function updateConditionalVisibility() {
+  const p = STATE.params;
+  $("wrap-battery_cost_eur").classList.toggle("hidden", !(p.battery_kwh > 0));
+  const isManualY = p.yield_mode === "manual";
+  $("wrap-region").classList.toggle("hidden", isManualY);
+  $("wrap-orientation").classList.toggle("hidden", isManualY);
+  $("wrap-tilt").classList.toggle("hidden", isManualY);
+  $("wrap-shading").classList.toggle("hidden", isManualY);
+  $("wrap-manual_yield_kwh").classList.toggle("hidden", !isManualY);
+
+  $("wrap-ev_consumption_kwh").classList.toggle("hidden", !p.has_ev);
+  $("wrap-heatpump_consumption_kwh").classList.toggle("hidden", !p.has_heatpump);
+
+  const isVoll = p.feed_in_mode === "voll";
+  $("wrap-self_consumption_mode").classList.toggle("hidden", isVoll);
+  $("wrap-manual_self_consumption_pct").classList.toggle("hidden", isVoll || p.self_consumption_mode !== "manual");
+
+  const isLoan = p.financing_mode === "loan";
+  $("wrap-down_payment_eur").classList.toggle("hidden", !isLoan);
+  $("wrap-loan_interest_pct").classList.toggle("hidden", !isLoan);
+  $("wrap-loan_term_years").classList.toggle("hidden", !isLoan);
+
+  $("wrap-etf_return_pct").classList.toggle("hidden", !p.compare_etf);
+  $("wrap-etf_basiszins_pct").classList.toggle("hidden", !p.compare_etf);
+
+  $("p4-note").classList.toggle("hidden", STATE.activePreset !== "P4");
+
+  for (const btn of document.querySelectorAll(".preset-btn")) {
+    btn.classList.toggle("active", btn.dataset.preset === STATE.activePreset);
+  }
+  for (const chip of document.querySelectorAll(".chip-btn")) {
+    const tgt = chip.dataset.chipTarget;
+    const cv = Number(chip.dataset.chipVal);
+    chip.classList.toggle("active", Math.abs((p[tgt] || 0) - cv) < EPS);
+  }
+}
+
+function readNumField(id, allowNull) {
+  const raw = $(id).value.trim();
+  if (raw === "") return allowNull ? null : NaN;
+  return parseLocaleNumber(raw);
+}
+
+function readInputsToState() {
+  const p = STATE.params;
+  p.kwp = readNumField("in-kwp", false);
+  p.battery_kwh = readNumField("in-battery_kwh", false);
+  p.total_cost_eur = readNumField("in-total_cost_eur", false);
+  p.battery_cost_eur = readNumField("in-battery_cost_eur", true);
+  p.subsidy_eur = readNumField("in-subsidy_eur", false);
+  p.region = $("in-region").value;
+  p.orientation = $("in-orientation").value;
+  p.tilt = $("in-tilt").value;
+  p.shading = $("in-shading").value;
+  p.manual_yield_kwh = readNumField("in-manual_yield_kwh", true);
+  p.base_consumption_kwh = readNumField("in-base_consumption_kwh", false);
+  p.has_ev = $("in-has_ev").checked;
+  p.ev_consumption_kwh = readNumField("in-ev_consumption_kwh", false);
+  p.has_heatpump = $("in-has_heatpump").checked;
+  p.heatpump_consumption_kwh = readNumField("in-heatpump_consumption_kwh", false);
+  p.manual_self_consumption_pct = readNumField("in-manual_self_consumption_pct", true);
+  p.eeg_rate_override_ct = readNumField("in-eeg_rate_override_ct", true);
+  const peegCt = readNumField("in-post_eeg_feed_in_ct", false);
+  p.post_eeg_feed_in_eur = Number.isFinite(peegCt) ? peegCt / 100 : NaN;
+  p.electricity_price_eur = readNumField("in-electricity_price_eur", false);
+  p.electricity_growth_pct = readNumField("in-electricity_growth_pct", false);
+  p.down_payment_eur = readNumField("in-down_payment_eur", true);
+  p.loan_interest_pct = readNumField("in-loan_interest_pct", false);
+  p.loan_term_years = readNumField("in-loan_term_years", false);
+  p.vat_mode = $("in-vat_mode").value;
+  p.purchase_vat_pct = readNumField("in-purchase_vat_pct", false);
+  p.opex_vat_eligible_pct = readNumField("in-opex_vat_eligible_pct", false);
+  p.replace_vat_pct = readNumField("in-replace_vat_pct", false);
+  p.vat_entnahme_private = $("in-vat_entnahme_private").checked;
+  p.horizon_years = readNumField("in-horizon_years", false);
+  p.degradation_pct = readNumField("in-degradation_pct", false);
+  p.annual_opex_eur = readNumField("in-annual_opex_eur", false);
+  p.opex_growth_pct = readNumField("in-opex_growth_pct", false);
+  p.inverter_replace_year = readNumField("in-inverter_replace_year", false);
+  p.inverter_replace_eur = readNumField("in-inverter_replace_eur", false);
+  p.battery_replace_year = readNumField("in-battery_replace_year", false);
+  p.battery_replace_eur = readNumField("in-battery_replace_eur", false);
+  p.compare_etf = $("in-compare_etf").checked;
+  p.etf_return_pct = readNumField("in-etf_return_pct", false);
+  p.etf_basiszins_pct = readNumField("in-etf_basiszins_pct", false);
+}
+
+function applyStaticLabels() {
+  const t = I18N[STATE.lang];
+  document.documentElement.lang = STATE.lang === "de" ? "de" : "zh-Hans";
+  document.title = t.title;
+  $("ui-title").textContent = t.title;
+  $("ui-subtitle").textContent = t.subtitle;
+  $("btn-share").textContent = t.shareBtn;
+  $("btn-csv").textContent = t.csvBtn;
+  $("lang-zh").setAttribute("aria-pressed", STATE.lang === "zh" ? "true" : "false");
+  $("lang-de").setAttribute("aria-pressed", STATE.lang === "de" ? "true" : "false");
+
+  for (const k of ["P1", "P2", "P3", "P4"]) {
+    $("preset-" + k + "-name").textContent = t.presets[k].name;
+    $("preset-" + k + "-meta").textContent = t.presets[k].meta;
+  }
+  $("p4-note").textContent = t.p4Note;
+
+  $("sec1-title").textContent = t.sec1;
+  $("sec2-title").textContent = t.sec2;
+  $("sec3-title").textContent = t.sec3;
+  $("sec4-title").textContent = t.sec4;
+  $("sec5-title").textContent = t.sec5;
+  $("sec6-title").textContent = t.sec6;
+
+  for (const el of document.querySelectorAll("[data-lbl]")) {
+    const key = el.dataset.lbl;
+    if (t.lbl[key]) el.textContent = t.lbl[key];
+  }
+  $("hint-battery_cost_eur").textContent = t.hints.battery_cost_eur;
+  $("hint-eeg_override").textContent = t.hints.eeg_override;
+  $("hint-down_payment").textContent = t.hints.down_payment;
+  $("hint-loan_interest").textContent = t.hints.loan_interest;
+  $("hint-opex").textContent = t.hints.opex;
+
+  $("opt-ym-auto").textContent = t.opt.auto;
+  $("opt-ym-manual").textContent = t.opt.manual;
+  $("opt-fim-ueb").textContent = t.opt.ueberschuss;
+  $("opt-fim-voll").textContent = t.opt.voll;
+  $("opt-scm-auto").textContent = t.opt.auto;
+  $("opt-scm-manual").textContent = t.opt.manual;
+  $("opt-fin-cash").textContent = t.opt.cash;
+  $("opt-fin-loan").textContent = t.opt.loan;
+
+  const setOpts = (selId, pairs) => {
+    const s = $(selId);
+    for (const [val, txt] of pairs) {
+      const o = s.querySelector('option[value="' + val + '"]');
+      if (o) o.textContent = txt;
+    }
+  };
+  setOpts("in-region", [["north", t.opt.north], ["central", t.opt.central], ["south", t.opt.south]]);
+  setOpts("in-orientation", [["south", t.opt.south_ori], ["se_sw", t.opt.se_sw], ["east_west", t.opt.east_west], ["east", t.opt.east], ["west", t.opt.west]]);
+  setOpts("in-tilt", [["15", t.opt.tilt15], ["30", t.opt.tilt30], ["45", t.opt.tilt45], ["flat", t.opt.tiltFlat]]);
+  setOpts("in-shading", [["none", t.opt.none], ["light", t.opt.light], ["heavy", t.opt.heavy]]);
+  setOpts("in-vat_mode", [["kur", t.opt.kur], ["regel_5y_kur", t.opt.regel_5y_kur], ["regel_full", t.opt.regel_full]]);
+
+  $("energy-title").textContent = t.energy.title;
+  $("bar-aut-lbl").textContent = t.energy.autarkie;
+  $("bar-sc-lbl").textContent = t.energy.scRate;
+  $("annual-chart-title").textContent = t.charts.annualTitle;
+  $("btn-view-etf").textContent = t.charts.viewEtfBtn;
+  $("btn-view-cash").textContent = t.charts.viewCashBtn;
+
+  $("tab-btn-vat").textContent = t.tabs.vat;
+  $("tab-btn-battery").textContent = t.tabs.battery;
+  $("tab-btn-sensitivity").textContent = t.tabs.sensitivity;
+
+  $("etf-box-title").textContent = t.etfBox.title;
+  $("etf-pv-lbl").textContent = t.etfBox.pvVal;
+  $("etf-only-lbl").textContent = t.etfBox.etfVal;
+  $("etf-diff-lbl").textContent = t.etfBox.diffVal;
+
+  $("policy-summary").textContent = t.policy.summary;
+  $("policy-list").innerHTML = t.policy.items.map(s => "<li>" + s + "</li>").join("");
+}
+
+function renderResults() {
+  const t = I18N[STATE.lang];
+  const res = compute(STATE.params);
+  STATE.lastResult = res;
+
+  // Clear previous error highlights
+  for (const el of document.querySelectorAll(".field.has-error")) {
+    el.classList.remove("has-error");
+  }
+
+  const banners = [];
+  if (!res.valid) {
+    for (const err of res.errors) {
+      for (const el of document.querySelectorAll('.field[data-field="' + err.field + '"]')) {
+        el.classList.add("has-error");
+      }
+      banners.push('<div class="banner banner-error"><strong>' + err.code + ':</strong> ' + escapeXml(t.errors[err.code] || err.code) + "</div>");
+    }
+    $("banners-wrap").innerHTML = banners.join("");
+    $("banners-wrap").classList.remove("hidden");
+    scheduleHeightReport();
+    return;
+  }
+
+  const m = res.main;
+  const N = m.horizon_years;
+
+  for (const w of res.warnings) {
+    const msg = fmtTpl(t.warnings[w] || w, { rem: formatDe(m.remaining_loan_balance_eur, 2) });
+    banners.push('<div class="banner banner-warn"><strong>' + w + ':</strong> ' + escapeXml(msg) + "</div>");
+  }
+  $("banners-wrap").innerHTML = banners.join("");
+  $("banners-wrap").classList.toggle("hidden", banners.length === 0);
+
+  // Sticky bar
+  const pb = m.dynamic_payback.sustained;
+  const pbText = pb !== null ? formatDe(pb, 2) + " " + t.kpi.yearsUnit : t.kpi.notRecovered;
+  const netText = formatDe(m.lifetime_net_profit_eur, 0) + " €";
+  const autText = formatDe(m.autarkie * 100, 1) + " %";
+  $("sticky-pb-lbl").textContent = t.sticky.pb;
+  $("sticky-pb-val").textContent = pb !== null ? formatDe(pb, 1) + " " + t.kpi.yearsUnit : "—";
+  $("sticky-net-lbl").textContent = fmtTpl(t.sticky.net, { h: N });
+  $("sticky-net-val").textContent = netText;
+  $("sticky-aut-lbl").textContent = t.sticky.autarkie;
+  $("sticky-aut-val").textContent = autText;
+
+  // KPI 1: Payback
+  $("kpi-pb-lbl").textContent = t.kpi.paybackTitle;
+  $("kpi-pb-val").textContent = pbText;
+  $("kpi-pb-val").className = "kpi-value " + (pb !== null ? "pos" : "neg");
+  if (m.static_payback.status === "ok") {
+    $("kpi-pb-sub").textContent = fmtTpl(t.kpi.staticSub, { v: formatDe(m.static_payback.value, 2) });
+  } else if (m.static_payback.status === "not_applicable_zero_equity") {
+    $("kpi-pb-sub").textContent = t.kpi.staticNaZero;
+  } else {
+    $("kpi-pb-sub").textContent = t.kpi.staticNaNonPos;
+  }
+
+  // KPI 2: Year 1
+  $("kpi-y1-lbl").textContent = t.kpi.y1Title;
+  $("kpi-y1-val").textContent = formatDe(m.year1_operating_net_eur, 2) + " €";
+  $("kpi-y1-val").className = "kpi-value " + (m.year1_operating_net_eur >= 0 ? "pos" : "neg");
+  if (m.params.financing_mode === "loan") {
+    $("kpi-y1-sub").textContent = fmtTpl(t.kpi.y1LoanSub, { v: formatDe(m.year1_net_cashflow_eur, 2) });
+  } else {
+    $("kpi-y1-sub").textContent = t.kpi.y1CashSub;
+  }
+
+  // KPI 3: Lifetime Net Profit
+  $("kpi-net-lbl").textContent = fmtTpl(t.kpi.netTitle, { h: N });
+  $("kpi-net-val").textContent = formatDe(m.lifetime_net_profit_eur, 2) + " €";
+  $("kpi-net-val").className = "kpi-value " + (m.lifetime_net_profit_eur >= 0 ? "pos" : "neg");
+  if (m.remaining_loan_balance_eur > EPS) {
+    $("kpi-net-sub").textContent = fmtTpl(t.kpi.netSubLoanRem, { rem: formatDe(m.remaining_loan_balance_eur, 2) });
+  } else if (m.params.financing_mode === "loan") {
+    $("kpi-net-sub").textContent = fmtTpl(t.kpi.netSubLoanPaid, { loan: formatDe(m.loan_amount_eur, 0), int: formatDe(m.loan_total_interest_eur, 2) });
+  } else {
+    $("kpi-net-sub").textContent = fmtTpl(t.kpi.netSubCash, { c0: formatDe(m.c0_eff_eur, 0), inc: formatDe(m.totals.saving_eur + m.totals.feed_in_eur, 0) });
+  }
+
+  // KPI 4: IRR
+  $("kpi-irr-lbl").textContent = t.kpi.irrTitle;
+  if (m.irr.status === "ok") {
+    $("kpi-irr-val").textContent = formatDe(m.irr.value * 100, 2) + " %";
+    $("kpi-irr-val").className = "kpi-value " + (m.irr.value >= 0 ? "pos" : "neg");
+    $("kpi-irr-sub").textContent = t.kpi.irrSubOk;
+  } else {
+    $("kpi-irr-val").textContent = "—";
+    $("kpi-irr-val").className = "kpi-value";
+    $("kpi-irr-sub").textContent =
+      m.irr.status === "undefined_no_outflow" ? t.kpi.irrNoOutflow :
+      m.irr.status === "no_sign_change" ? t.kpi.irrNoSign : t.kpi.irrOutOfRange;
+  }
+
+  // Summary sentence
+  if (pb !== null) {
+    $("summary-sentence").textContent = fmtTpl(t.summary.ok, {
+      kwp: formatDe(m.params.kwp, 1),
+      pb: formatDe(pb, 2),
+      h: N,
+      net: formatDe(m.lifetime_net_profit_eur, 2),
+      irr: m.irr.status === "ok" ? formatDe(m.irr.value * 100, 2) : "—",
+      a: formatDe(m.autarkie * 100, 1)
+    });
+  } else {
+    $("summary-sentence").textContent = fmtTpl(t.summary.noPb, {
+      kwp: formatDe(m.params.kwp, 1),
+      h: N,
+      net: formatDe(m.lifetime_net_profit_eur, 2),
+      a: formatDe(m.autarkie * 100, 1)
+    });
+  }
+
+  // ETF section
+  const hasEtf = Boolean(m.params.compare_etf && m.etf);
+  $("etf-section").classList.toggle("hidden", !hasEtf);
+  if (hasEtf) {
+    $("etf-pv-val").textContent = formatDe(m.etf.pv_reinvest_net_eur, 2) + " €";
+    $("etf-only-val").textContent = formatDe(m.etf.etf_only_net_eur, 2) + " €";
+    $("etf-diff-val").textContent = (m.etf.etf_diff_eur > 0 ? "+" : "") + formatDe(m.etf.etf_diff_eur, 2) + " €";
+    $("etf-diff-val").className = "kpi-value " + (m.etf.etf_diff_eur >= 0 ? "pos" : "neg");
+  }
+
+  // Energy bars
+  $("energy-meta").innerHTML =
+    "<span>" + t.energy.firstYield + ": <strong>" + formatDe(m.first_year_yield_kwh, 0) + " kWh</strong></span>" +
+    "<span>" + t.energy.totalCons + ": <strong>" + formatDe(m.total_consumption_kwh, 0) + " kWh</strong></span>" +
+    "<span>" + t.energy.eegRate + ": <strong>" + formatDe(m.eeg_rate_ct, 2) + " ct/kWh</strong></span>";
+  const autPct = Math.max(0, Math.min(100, m.autarkie * 100));
+  const scPct = Math.max(0, Math.min(100, m.sc_rate * 100));
+  $("bar-aut-val").textContent = formatDe(autPct, 2) + " %";
+  $("bar-aut-fill").style.width = autPct.toFixed(1) + "%";
+  $("bar-sc-val").textContent = formatDe(scPct, 2) + " %";
+  $("bar-sc-fill").style.width = scPct.toFixed(1) + "%";
+
+  // Trend chart (strict same-basis rule)
+  $("trend-view-switch").classList.toggle("hidden", !hasEtf);
+  const showEtfChart = hasEtf && STATE.trendView === "etf";
+  if (showEtfChart) {
+    $("trend-chart-title").textContent = t.charts.trendTitleEtf;
+    $("trend-chart-svg").innerHTML = renderEtfChartSvg(m, STATE.lang);
+    $("trend-chart-legend").innerHTML =
+      '<span class="legend-item"><span class="legend-dot" style="background:#0f6e4b;"></span>' + escapeXml(t.charts.legendPvReinv) + "</span>" +
+      '<span class="legend-item"><span class="legend-dot" style="background:#1d4ed8;"></span>' + escapeXml(t.charts.legendEtfOnly) + "</span>";
+  } else {
+    $("trend-chart-title").textContent = t.charts.trendTitleCash;
+    $("trend-chart-svg").innerHTML = renderCashflowChartSvg(m, STATE.lang);
+    $("trend-chart-legend").innerHTML =
+      '<span class="legend-item"><span class="legend-dot" style="background:#0f6e4b;"></span>' + escapeXml(t.charts.legendCum) + "</span>" +
+      '<span class="legend-item"><span class="legend-dot" style="background:#475569;"></span>' + escapeXml(t.charts.legendZero) + "</span>" +
+      '<span class="legend-item"><span class="legend-dot" style="background:#d97706;"></span>' + escapeXml(t.charts.legendPb) + "</span>";
+  }
+  for (const b of $("trend-view-switch").querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", b.dataset.view === (showEtfChart ? "etf" : "cash") ? "true" : "false");
+  }
+
+  // Annual bar chart
+  $("annual-chart-svg").innerHTML = renderAnnualBarChartSvg(m, STATE.lang);
+  $("annual-chart-legend").innerHTML =
+    '<span class="legend-item"><span class="legend-dot" style="background:#0f6e4b;"></span>' + escapeXml(t.charts.legendSaving) + "</span>" +
+    '<span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span>' + escapeXml(t.charts.legendFeedIn) + "</span>" +
+    '<span class="legend-item"><span class="legend-dot" style="background:#3b82f6;"></span>' + escapeXml(t.charts.legendVat) + "</span>" +
+    '<span class="legend-item"><span class="legend-dot" style="background:#64748b;"></span>' + escapeXml(t.charts.legendOpex) + "</span>" +
+    '<span class="legend-item"><span class="legend-dot" style="background:#dc2626;"></span>' + escapeXml(t.charts.legendRep) + "</span>" +
+    '<span class="legend-item"><span class="legend-dot" style="background:#7c3aed;"></span>' + escapeXml(t.charts.legendLoan) + "</span>";
+
+  // Specialty tabs
+  renderVatTab(res.vatComparison, m, t);
+  renderBatteryTab(res.batteryAnalysis, m, t);
+  renderSensitivityTab(res.sensitivity, m, t);
+
+  // Yearly table
+  renderYearlyTable(m, t);
+
+  scheduleHeightReport();
+}
+
+function renderVatTab(vc, m, t) {
+  const vt = t.vatTable;
+  const order = ["kur", "regel_5y_kur", "regel_full"];
+  let html = '<div class="table-scroll"><table class="data-table"><thead><tr>' +
+    "<th>" + vt.scheme + "</th>" +
+    "<th>" + vt.v0 + "</th>" +
+    "<th>" + vt.vs + "</th>" +
+    "<th>" + vt.evUst + "</th>" +
+    "<th>" + vt.vatNet + "</th>" +
+    "<th>" + fmtTpl(vt.netProfit, { h: m.horizon_years }) + "</th>" +
+    "<th>" + vt.diffKur + "</th>" +
+    "<th>" + vt.payback + "</th>" +
+    "</tr></thead><tbody>";
+  for (const key of order) {
+    const r = vc.modes[key];
+    const badges = [];
+    if (key === m.params.vat_mode) badges.push('<span class="badge badge-cur">' + vt.curBadge + "</span>");
+    if (key === vc.recommended_mode) badges.push('<span class="badge badge-rec">' + vt.recBadge + "</span>");
+    const pbStr = r.sustained_payback_years !== null ? formatDe(r.sustained_payback_years, 2) + " " + t.kpi.yearsUnit : "—";
+    const diffStr = (r.diff_vs_kur_eur > EPS ? "+" : "") + formatDe(r.diff_vs_kur_eur, 2) + " €";
+    html += "<tr>" +
+      "<td><strong>" + escapeXml(t.opt[key]) + "</strong> " + badges.join(" ") + "</td>" +
+      "<td>" + formatDe(r.purchase_vorsteuer_eur, 2) + " €</td>" +
+      "<td>" + formatDe(r.ongoing_vorsteuer_eur, 2) + " €</td>" +
+      "<td>" + formatDe(r.total_ev_ust_eur, 2) + " €</td>" +
+      "<td>" + formatDe(r.total_vat_net_eur, 2) + " €</td>" +
+      "<td><strong>" + formatDe(r.lifetime_net_profit_eur, 2) + " €</strong></td>" +
+      "<td>" + diffStr + "</td>" +
+      "<td>" + pbStr + "</td>" +
+      "</tr>";
+  }
+  html += "</tbody></table></div>";
+  html += '<p class="field-hint" style="margin-top:10px;">' + escapeXml(vt.note) + "</p>";
+  $("tab-panel-vat").innerHTML = html;
+}
+
+function renderBatteryTab(ba, m, t) {
+  const bp = t.batPanel;
+  if (!ba.applicable) {
+    const msg = ba.status === "no_battery" ? bp.noBat : ba.status === "disabled_voll_mode" ? bp.voll : bp.manualSc;
+    $("tab-panel-battery").innerHTML = '<div class="disabled-panel">' + escapeXml(msg) + "</div>";
+    return;
+  }
+  const scCt = ba.storage_cost_ct_per_kwh !== null ? formatDe(ba.storage_cost_ct_per_kwh, 2) + " ct/kWh" : "—";
+  const pbStr = ba.incremental_payback_years !== null ? formatDe(ba.incremental_payback_years, 2) + " " + t.kpi.yearsUnit : t.kpi.notRecovered;
+  const isWorth = ba.storage_cost_ct_per_kwh !== null && ba.storage_cost_ct_per_kwh < ba.avg_elec_price_ct_per_kwh;
+  const html =
+    '<div class="bat-metrics">' +
+      '<div class="kpi-card">' +
+        '<div class="kpi-label">' + escapeXml(bp.storageCost) + "</div>" +
+        '<div class="kpi-value ' + (isWorth ? "pos" : "neg") + '" style="font-size:20px;">' + scCt + "</div>" +
+        '<div class="kpi-sub">' + escapeXml(fmtTpl(bp.avgElec, { v: formatDe(ba.avg_elec_price_ct_per_kwh, 2) })) + "</div>" +
+      "</div>" +
+      '<div class="kpi-card">' +
+        '<div class="kpi-label">' + escapeXml(bp.incNet) + "</div>" +
+        '<div class="kpi-value ' + (ba.incremental_net_profit_eur >= 0 ? "pos" : "neg") + '" style="font-size:20px;">' + (ba.incremental_net_profit_eur > 0 ? "+" : "") + formatDe(ba.incremental_net_profit_eur, 2) + " €</div>" +
+        '<div class="kpi-sub">' + escapeXml(bp.incPb) + ": " + escapeXml(pbStr) + "</div>" +
+      "</div>" +
+      '<div class="kpi-card" style="grid-column:1 / -1;">' +
+        '<div class="kpi-label">' + escapeXml(fmtTpl(bp.batLoss, { h: m.horizon_years })) + "</div>" +
+        '<div class="kpi-value" style="font-size:18px;">' + formatDe(ba.total_bat_loss_kwh, 2) + " kWh</div>" +
+        '<div class="kpi-sub">' + escapeXml(fmtTpl(bp.deltaSc, { kwh: formatDe(ba.delta_sc_kwh, 0), da: formatDe(ba.delta_autarkie * 100, 1) })) + "</div>" +
+      "</div>" +
+    "</div>" +
+    '<div class="banner ' + (isWorth ? "banner-info" : "banner-warn") + '">' + escapeXml(isWorth ? bp.worthYes : bp.worthNo) + "</div>";
+  $("tab-panel-battery").innerHTML = html;
+}
+
+function renderSensitivityTab(sens, m, t) {
+  const sp = t.sensPanel;
+  if (!sens.applicable) {
+    $("tab-panel-sensitivity").innerHTML = '<div class="disabled-panel">' + escapeXml(sp.voll) + "</div>";
+    return;
+  }
+  const capStr = formatDe(sens.q_max_phys_pct, 1);
+  let html = '<p class="field-hint" style="margin:0 0 8px 0;">' + escapeXml(fmtTpl(sp.subtitle, { h: m.horizon_years })) + "</p>";
+  html += '<div class="table-scroll"><table class="data-table"><thead><tr><th>€/kWh \\ %</th>';
+  for (const sc of sens.sc_pcts) {
+    const capped = sc > sens.q_max_phys_pct + 1e-6;
+    html += '<th style="text-align:center;">' + sc + " %" + (capped ? '<br><span class="sens-cap-tag">' + escapeXml(fmtTpl(sp.capShort, { cap: capStr })) + "</span>" : "") + "</th>";
+  }
+  html += "</tr></thead><tbody>";
+  for (const row of sens.grid) {
+    html += "<tr><td><strong>" + formatDe(row.price_eur, 2) + " €</strong></td>";
+    for (const cell of row.cells) {
+      let cls = "sens-cell ";
+      if (cell.capped) cls += "sens-capped";
+      else if (cell.payback_years !== null && cell.payback_years <= 12) cls += "sens-good";
+      else if (cell.payback_years !== null) cls += "sens-mid";
+      else cls += "sens-bad";
+      const pbStr = cell.payback_years !== null ? formatDe(cell.payback_years, 1) + " " + t.kpi.yearsUnit : "—";
+      html += '<td class="' + cls + '"><div class="sens-pb">' + escapeXml(pbStr) + '</div><div class="sens-net">' + formatDe(cell.net_profit_eur, 0) + " €</div></td>";
+    }
+    html += "</tr>";
+  }
+  html += "</tbody></table></div>";
+  if (sens.sc_pcts.some(sc => sc > sens.q_max_phys_pct + 1e-6)) {
+    html += '<p class="field-hint" style="margin-top:8px;">' + escapeXml(fmtTpl(sp.capNote, { cap: capStr })) + "</p>";
+  }
+  $("tab-panel-sensitivity").innerHTML = html;
+}
+
+function renderYearlyTable(m, t) {
+  $("table-summary").textContent = fmtTpl(t.yearlyTable.summary, { rows: m.rows.length });
+  const cols = t.yearlyTable.cols;
+  let html = '<table class="data-table"><thead><tr>' + cols.map(c => "<th>" + escapeXml(c) + "</th>").join("") + "</tr></thead><tbody>";
+  for (const r of m.rows) {
+    html += "<tr>" +
+      "<td>" + r.year + "</td>" +
+      "<td>" + formatDe(r.yield_kwh, 0) + "</td>" +
+      "<td>" + formatDe(r.sc_kwh, 0) + "</td>" +
+      "<td>" + formatDe(r.bat_loss_kwh, 0) + "</td>" +
+      "<td>" + formatDe(r.fi_kwh, 0) + "</td>" +
+      "<td>" + formatDe(r.saving, 0) + "</td>" +
+      "<td>" + formatDe(r.feed_in, 0) + "</td>" +
+      "<td>" + formatDe(r.opex, 0) + "</td>" +
+      "<td>" + formatDe(r.rep, 0) + "</td>" +
+      "<td>" + formatDe(r.loan_payment, 0) + "</td>" +
+      "<td>" + formatDe(r.loan_balance, 0) + "</td>" +
+      "<td>" + formatDe(r.vat_net, 0) + "</td>" +
+      "<td>" + formatDe(r.cf, 0) + "</td>" +
+      "<td><strong>" + formatDe(r.cum, 0) + "</strong></td>" +
+      "</tr>";
+  }
+  html += "</tbody></table>";
+  $("yearly-table-wrap").innerHTML = html;
+}
+
+function showToast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._tid);
+  showToast._tid = setTimeout(() => el.classList.remove("show"), 2400);
+}
+
+// postMessage auto-height: measure only #caifu-pv-root actual height
+let lastReportedHeight = 0;
+function reportHeightNow() {
+  if (typeof window === "undefined" || !window.parent || window.parent === window) return;
+  const root = $("caifu-pv-root");
+  if (!root) return;
+  const rect = root.getBoundingClientRect();
+  const h = Math.ceil(rect.height);
+  if (h > 0 && h !== lastReportedHeight) {
+    lastReportedHeight = h;
+    window.parent.postMessage({ type: "caifu-pv-height", height: h }, "*");
+  }
+}
+function scheduleHeightReport() {
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(() => requestAnimationFrame(reportHeightNow));
+  } else {
+    reportHeightNow();
+  }
+}
+
+function bindEvents() {
+  // Language switcher
+  $("lang-zh").addEventListener("click", () => { STATE.lang = "zh"; applyStaticLabels(); renderResults(); });
+  $("lang-de").addEventListener("click", () => { STATE.lang = "de"; applyStaticLabels(); renderResults(); });
+
+  // Presets
+  for (const btn of document.querySelectorAll(".preset-btn")) {
+    btn.addEventListener("click", () => {
+      const pid = btn.dataset.preset;
+      const preset = CONFIG.presets[pid];
+      if (!preset) return;
+      Object.assign(STATE.params, preset, { yield_mode: "auto", self_consumption_mode: "auto" });
+      STATE.activePreset = pid;
+      syncInputsFromState();
+      renderResults();
+    });
+  }
+
+  // Segmented controls
+  const bindSeg = (segId, field) => {
+    for (const btn of $(segId).querySelectorAll("button")) {
+      btn.addEventListener("click", () => {
+        STATE.params[field] = btn.dataset.val;
+        STATE.activePreset = null;
+        setSeg(segId, btn.dataset.val);
+        updateConditionalVisibility();
+        renderResults();
+      });
+    }
+  };
+  bindSeg("seg-yield_mode", "yield_mode");
+  bindSeg("seg-feed_in_mode", "feed_in_mode");
+  bindSeg("seg-self_consumption_mode", "self_consumption_mode");
+  bindSeg("seg-financing_mode", "financing_mode");
+
+  // Quick VAT chips
+  for (const chip of document.querySelectorAll(".chip-btn")) {
+    chip.addEventListener("click", () => {
+      const tgt = chip.dataset.chipTarget;
+      const val = Number(chip.dataset.chipVal);
+      STATE.params[tgt] = val;
+      $("in-" + tgt).value = numToInputStr(val);
+      updateConditionalVisibility();
+      renderResults();
+    });
+  }
+
+  // Inputs & selects & checkboxes
+  const onAnyInput = () => {
+    STATE.activePreset = null;
+    readInputsToState();
+    updateConditionalVisibility();
+    renderResults();
+  };
+  for (const el of document.querySelectorAll("#caifu-pv-root input, #caifu-pv-root select")) {
+    el.addEventListener("input", onAnyInput);
+    el.addEventListener("change", onAnyInput);
+  }
+
+  // Trend chart view switch (ETF vs Cash)
+  for (const btn of $("trend-view-switch").querySelectorAll("button")) {
+    btn.addEventListener("click", () => {
+      STATE.trendView = btn.dataset.view;
+      renderResults();
+    });
+  }
+
+  // Specialty tabs
+  for (const btn of document.querySelectorAll(".tab-btn")) {
+    btn.addEventListener("click", () => {
+      const tab = btn.dataset.tab;
+      STATE.activeTab = tab;
+      for (const b of document.querySelectorAll(".tab-btn")) {
+        b.setAttribute("aria-selected", b.dataset.tab === tab ? "true" : "false");
+      }
+      $("tab-panel-vat").classList.toggle("hidden", tab !== "vat");
+      $("tab-panel-battery").classList.toggle("hidden", tab !== "battery");
+      $("tab-panel-sensitivity").classList.toggle("hidden", tab !== "sensitivity");
+      scheduleHeightReport();
+    });
+  }
+
+  // Collapsible details toggle -> report height immediately (grows on open, shrinks on close!)
+  for (const det of document.querySelectorAll("details.pv-details")) {
+    det.addEventListener("toggle", () => {
+      lastReportedHeight = 0; // force re-report
+      scheduleHeightReport();
+    });
+  }
+
+  // Share link
+  $("btn-share").addEventListener("click", () => {
+    const t = I18N[STATE.lang];
+    const url = buildShareUrl(STATE.params, STATE.lang, window.location.href);
+    try {
+      if (window.history && window.history.replaceState) {
+        const u = new URL(url);
+        if (u.origin === window.location.origin) {
+          window.history.replaceState(null, "", u.pathname + u.search + u.hash);
+        }
+      }
+    } catch (_) {}
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(
+        () => showToast(t.copiedToast),
+        () => showToast(t.copyFailToast)
+      );
+    } else {
+      showToast(t.copyFailToast);
+    }
+  });
+
+  // CSV Export
+  $("btn-csv").addEventListener("click", () => {
+    if (!STATE.lastResult || !STATE.lastResult.valid) return;
+    const csv = buildCsv(STATE.lastResult);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "photovoltaik-rechner.csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  // ResizeObserver on #caifu-pv-root
+  if (typeof ResizeObserver === "function") {
+    const ro = new ResizeObserver(() => scheduleHeightReport());
+    ro.observe($("caifu-pv-root"));
+  }
+  window.addEventListener("resize", scheduleHeightReport);
+}
+
+function initApp() {
+  if (typeof document === "undefined" || !$("caifu-pv-root")) return;
+  const parsed = parseUrlParams(window.location.search);
+  STATE.params = parsed.params;
+  STATE.lang = parsed.lang;
+  // If URL had non-default params, clear activePreset highlight unless exact P2
+  if (window.location.search && window.location.search.length > 1) {
+    STATE.activePreset = null;
+  }
+  applyStaticLabels();
+  syncInputsFromState();
+  bindEvents();
+  renderResults();
+  scheduleHeightReport();
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initApp);
+  } else {
+    initApp();
+  }
+}
+
+</script>
+</body>
+</html>

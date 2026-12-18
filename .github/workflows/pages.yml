@@ -37,6 +37,9 @@ jobs:
           mkdir -p _site/balkonkraftwerk
           cp caifudeguo/balkonkraftwerk/balkonkraftwerk-rechner.html _site/balkonkraftwerk/index.html
           cp caifudeguo/balkonkraftwerk/balkonkraftwerk-rechner.html _site/balkonkraftwerk/balkonkraftwerk-rechner.html
+          mkdir -p _site/rooftop-pv
+          cp caifudeguo/rooftop-pv/photovoltaik-rechner.html _site/rooftop-pv/index.html
+          cp caifudeguo/rooftop-pv/photovoltaik-rechner.html _site/rooftop-pv/photovoltaik-rechner.html
           cp caifudeguo/pages/index.html _site/index.html
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
