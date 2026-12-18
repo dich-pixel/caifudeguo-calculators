@@ -305,3 +305,31 @@ describe('validation (AT-V) & URL share round-trip', () => {
     expect(p2.inputs.electricity_price_eur).toBe(0.35)
   })
 })
+
+describe('qa P3 fixes F1 (mobile sticky bar) & F2 (iframe height shrinks back)', () => {
+  it('f1: html/body use overflow-x: clip instead of hidden so position: sticky works', () => {
+    const rule = html.match(/html,body\{[^}]*\}/)
+    expect(rule).not.toBeNull()
+    expect(rule[0]).toContain('overflow-x:clip')
+    expect(html).not.toMatch(/overflow-x:\s*hidden/)
+    expect(html).toMatch(/\.bkw-sticky-bar\{[^}]*position:sticky/)
+    // no ancestor of #sticky-bar (html, body, #bkw-root) may create a scroll container
+    const rootRule = html.match(/\.bkw-app\{[^}]*\}/)
+    expect(rootRule[0]).not.toMatch(/overflow/)
+  })
+
+  it('f2: reported iframe height depends on #bkw-root content height, not documentElement.scrollHeight', () => {
+    expect(html).not.toContain('documentElement.scrollHeight')
+    const fn = html.match(/function p\(e\)\{[\s\S]*?postMessage\([^)]*\)[\s\S]*?\}\}/)
+    expect(fn).not.toBeNull()
+    expect(fn[0]).toContain('getBoundingClientRect().height')
+    expect(fn[0]).not.toMatch(/innerHeight|clientHeight/)
+    expect(html).toContain("type:'caifu-bkw-height'".replace(/'/g, '"'))
+  })
+
+  it('f2: expand and collapse both trigger height reporting (details toggle + ResizeObserver on root)', () => {
+    expect(html).toMatch(/\["details-advanced","details-table","details-policy"\]\.forEach/)
+    expect(html).toMatch(/addEventListener\("toggle"/)
+    expect(html).toMatch(/new ResizeObserver\(function\(\)\{\w+\(\)\}\)\.observe\(\w+\("bkw-root"\)\)/)
+  })
+})
