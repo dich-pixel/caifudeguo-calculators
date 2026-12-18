@@ -2,7 +2,7 @@
 
 ## 1. 文档范围与版本基准
 
-- **适用对象**：德国屋顶光伏（*Photovoltaik*）回本计算器 **v0.1.0**（线上基准提交 `234bde911220790d9d24e30c64fb01b956ca7fd4`）。
+- **适用对象**：德国屋顶光伏（*Photovoltaik*）回本计算器 **v0.1.0**（以 2026-12 线上发布版本为准）。
 - **文档定位**：本文档仅阐述计算器的**物理、财务、税务与数学模型**、全部内置常数与系数表、默认参数与预设方案、边界条件定义，以及全部建模、市场与德国法规假设，并对每一项核心公式给出与线上计算器完全一致的逐步数值算例，供独立数学与财税复核使用。
 
 ---
@@ -86,6 +86,8 @@
 | $r_{\text{ETF}}$ | ETF 名义年化收益率 | %/年 | $6{,}0$ | $[-10{,}0,\; 20{,}0]$ | ERR-29 |
 | $r_{\text{bz}}$ | BMF 年度基准利率（*Basiszins*） | %/年 | $3{,}20$ | $[0,\; 15{,}0]$ | ERR-29 |
 
+> **校验适用范围说明**：本版本中 ERR-21（电动车 / 热泵年用电量）在未勾选电动车或热泵时**同样校验**（取该字段当前值或默认值）；ERR-12/13（贷款利率、年限）在全款模式下**同样校验**；ERR-14（首付）只要填写即校验，与付款方式无关。未勾选或全款时这些字段不影响计算结果。
+
 ### 2.2 软性提醒阈值（不阻断计算）
 
 | 提醒编号 | 触发条件 | 业务与法规含义 |
@@ -93,7 +95,7 @@
 | WARN-01 | $P_{\text{kWp}} > 30 + \varepsilon$ | 按 JStG 2024 修订后 § 3 Nr. 72 EStG，每套居住/商用单元所得税免税上限为 30 kWp（同一纳税人跨房产累计 100 kWp）；住宅楼宇 $>30\text{ kWp}$ 仍适用 § 12 Abs. 3 UStG 的 0 % 零增值税，但不再享受 $\le 30\text{ kWp}$ 的免举证简化推定。 |
 | WARN-02 | $(S \ge C_{\text{total}} - \varepsilon \text{ 且 } C_{\text{total}} > \varepsilon)$ 或 $(C_{\text{total}} \le \varepsilon \text{ 且 } S \ge 0)$ | 地方补贴覆盖全部系统总价（或总价为 0），初始自有资金净流出为 $0\text{ €}$，动态回本为 $0$ 年。 |
 | WARN-03 | $\tau_{\text{buy}} \le \varepsilon$ 且 $m_{\text{vat}} \ne \text{KUR}$ | 0 % 购置税系统选用 *Regelbesteuerung* 时，按 § 3 Abs. 1b Satz 2 UStG 不征自用增值税，但少量运维进项退税通常难以覆盖 5 年以上增值税预申报与税务师成本，实务一般建议选 KUR。 |
-| WARN-04 | $I_{\text{ent}} = \text{true}$ 且 $m_{\text{vat}} \ne \text{KUR}$ | 已启用 BMF 2023-02-27 私有化提取（须满足 $>90\,\%$ 私人用途推定，如配储能、电动车或热泵）；按 BMF 2023-11-30 函，后续运维/换件进项税仅按并网卖电比例 $(1 - q)$ 抵扣。 |
+| WARN-04 | $I_{\text{ent}} = 1$ 且 $m_{\text{vat}} \ne \text{KUR}$ | 已启用 BMF 2023-02-27 私有化提取（须满足 $>90\,\%$ 私人用途推定，如配储能、电动车或热泵）；按 BMF 2023-11-30 函，后续运维/换件进项税仅按并网卖电比例 $(1 - q)$ 抵扣。 |
 | WARN-05 | 贷款模式且 $T_{\text{loan}} > N$ | 测算期末仍有未还本金余额 $B_N$，已从寿命期净收益、IRR 末期现金流与 ETF 差额中扣除。 |
 | WARN-06 | 全额上网模式且 $E_{\text{bat}} > \varepsilon$ | 全额上网下储能无法提升自用收益，建议将储能容量设为 $0\text{ kWh}$。 |
 
@@ -160,7 +162,7 @@
 | 常数 | 符号 | 数值 | 说明 |
 | --- | --- | ---: | --- |
 | 德国标准增值税率 | $u$ | $0{,}19$ | $19\,\%$ *Umsatzsteuer* |
-| *Regelbesteuerung* 绑定年限 | $T_{\text{KUR}}$ | $5$ | 5 个日历年（§ 19 Abs. 2 UStG） |
+| *Regelbesteuerung* 绑定年限 | $T_{\text{KUR}}$ | $5$ | 5 个日历年（§ 19 Abs. 3 Satz 3 UStG） |
 | 资本利得税 + 团结税 | $\tau_{\text{abg}}$ | $0{,}26375$ | $25\,\% \times (1 + 5{,}5\,\%) = 26{,}375\,\%$（不含教会税） |
 | 股票型 ETF 部分免税比例 | $\theta_{\text{TF}}$ | $0{,}30$ | $30\,\%$ *Teilfreistellung*（§ 20 Abs. 1 InvStG） |
 | *Vorabpauschale* 基准因子 | $\phi_{\text{bz}}$ | $0{,}70$ | § 18 Abs. 1 InvStG 法定 70 % 折算系数 |
@@ -185,7 +187,7 @@
 1. **家庭年总用电量**（常数，不随年份增长）：
 
 $$
-C_{\text{total}} = C_{\text{base}} + \mathbb{I}_{\text{EV}} \cdot C_{\text{EV}} + \mathbb{I}_{\text{HP}} \cdot C_{\text{HP}}
+E_{\text{cons}} = C_{\text{base}} + \mathbb{I}_{\text{EV}} \cdot C_{\text{EV}} + \mathbb{I}_{\text{HP}} \cdot C_{\text{HP}}
 $$
 
 2. **首年发电量** $G$：
@@ -199,7 +201,7 @@ $$
 
 #### 算例（主算例 P2）
 
-- $C_{\text{total}} = 4.000 + 0 + 0 = 4.000\text{ kWh/年}$。
+- $E_{\text{cons}} = 4.000 + 0 + 0 = 4.000\text{ kWh/年}$。
 - $G = 10{,}0 \times 980 \times 1{,}00 \times 1{,}00 \times 1{,}00 = 9.800\text{ kWh}$。
 
 ---
@@ -214,13 +216,13 @@ $$
 a = 0, \quad q = 0, \quad \Delta q_{\text{bat}} = 0
 $$
 
-2. **手动自用率模式（余电上网）**：记原始目标自用率 $q_{\text{raw}} = \max(0,\; q_{\text{man}} / 100)$，受物理能量守恒（年自用电量不能超过家庭总用电量 $C_{\text{total}}$ 或发电量 $G$）封顶：
+2. **手动自用率模式（余电上网）**：记原始目标自用率 $q_{\text{raw}} = \max(0,\; q_{\text{man}} / 100)$，受物理能量守恒（年自用电量不能超过家庭总用电量 $E_{\text{cons}}$ 或发电量 $G$）封顶：
 
 $$
-q = \min\!\left(q_{\text{raw}},\; \frac{C_{\text{total}}}{G},\; 1\right), \quad a = \frac{q \cdot G}{C_{\text{total}}}, \quad \Delta q_{\text{bat}} = 0
+q = \min\!\left(q_{\text{raw}},\; \frac{E_{\text{cons}}}{G},\; 1\right), \quad a = \frac{q \cdot G}{E_{\text{cons}}}, \quad \Delta q_{\text{bat}} = 0
 $$
 
-3. **自动估算模式（余电上网，指数饱和经验模型）**：定义发电/用电比 $x = G / C_{\text{total}}$：
+3. **自动估算模式（余电上网，指数饱和经验模型）**：定义发电/用电比 $x = G / E_{\text{cons}}$：
 
 $$
 a_{\text{dir,max}} = 0{,}36 + 0{,}06\,\mathbb{I}_{\text{EV}} + 0{,}04\,\mathbb{I}_{\text{HP}}
@@ -230,7 +232,7 @@ $$
 a_{\text{direct}} = a_{\text{dir,max}} \left(1 - e^{-0{,}85\,x}\right)
 $$
 
-当 $E_{\text{bat}} > 0$ 时，定义按千度年用电量归一化的电池有效输出容量 $b = \dfrac{E_{\text{bat}} \cdot \eta}{C_{\text{total}} / 1000}$（其中 $\eta = 0{,}90$）：
+当 $E_{\text{bat}} > 0$ 时，定义按千度年用电量归一化的电池有效输出容量 $b = \dfrac{E_{\text{bat}} \cdot \eta}{E_{\text{cons}} / 1000}$（其中 $\eta = 0{,}90$）：
 
 $$
 a_{\text{bat}} = 0{,}44 \left(1 - e^{-1{,}10\,b}\right)\left(1 - e^{-1{,}20\,x}\right)
@@ -239,10 +241,10 @@ $$
 当 $E_{\text{bat}} = 0$ 时，$a_{\text{bat}} = 0$。最终自给率与自用率为：
 
 $$
-a = \min\!\left(0{,}85,\; a_{\text{direct}} + a_{\text{bat}},\; x\right), \qquad q = \frac{a \cdot C_{\text{total}}}{G}
+a = \min\!\left(0{,}85,\; a_{\text{direct}} + a_{\text{bat}},\; x\right), \qquad q = \frac{a \cdot E_{\text{cons}}}{G}
 $$
 
-同期无电池基准自给率与自用率分别为 $a_{\text{nobat}} = \min(0{,}85,\; a_{\text{direct}},\; x)$ 与 $q_{\text{nobat}} = \dfrac{a_{\text{nobat}} \cdot C_{\text{total}}}{G}$，由此得到电池贡献的增量自用率：
+同期无电池基准自给率与自用率分别为 $a_{\text{nobat}} = \min(0{,}85,\; a_{\text{direct}},\; x)$ 与 $q_{\text{nobat}} = \dfrac{a_{\text{nobat}} \cdot E_{\text{cons}}}{G}$，由此得到电池贡献的增量自用率：
 
 $$
 \Delta q_{\text{bat}} = \begin{cases}
@@ -258,7 +260,7 @@ $$
   $$a_{\text{direct}} = 0{,}36 \times (1 - e^{-0{,}85 \times 2{,}45}) = 0{,}36 \times (1 - e^{-2{,}0825}) = 0{,}31513742\; (31{,}51\,\%)$$
 - 归一化储能有效容量 $b = (10{,}0 \times 0{,}90) / (4.000 / 1000) = 9{,}0 / 4{,}0 = 2{,}25$，储能附加自给率：
   $$a_{\text{bat}} = 0{,}44 \times (1 - e^{-1{,}10 \times 2{,}25}) \times (1 - e^{-1{,}20 \times 2{,}45}) = 0{,}38166507\; (38{,}17\,\%)$$
-- 总自给率 $a = \min(0{,}85,\; 0{,}31513742 + 0{,}38166507,\; 2{,}45) = 0{,}69680249$（展示为 **$69{,}68\,\%$**，吸顶条 **$69{,}7\,\%$**）。
+- 总自给率 $a = \min(0{,}85,\; 0{,}31513742 + 0{,}38166507,\; 2{,}45) = 0{,}69680249$（核心汇总指标保留两位 **$69{,}68\,\%$**，概览指标保留一位 **$69{,}7\,\%$**）。
 - 总自用率 $q = 0{,}69680249 \times 4.000 / 9.800 = 0{,}28440918$（展示为 **$28{,}44\,\%$**）。
 - 无电池基准自用率 $q_{\text{nobat}} = 0{,}31513742 \times 4.000 / 9.800 = 0{,}12862752$，故电池增量自用率 $\Delta q_{\text{bat}} = 0{,}28440918 - 0{,}12862752 = 0{,}15578166$（$15{,}58$ 个百分点）。
 
@@ -281,8 +283,8 @@ $$
 
 $$
 r_{\text{fi},t} = \begin{cases}
-r_{\text{EEG}}, & 1 \le t \le 20 \\
-r_{\text{post}}, & t > 20
+r_{\text{EEG}}, & 1 \le t \le T_{\text{EEG}} \\
+r_{\text{post}}, & t > T_{\text{EEG}}
 \end{cases}
 $$
 
@@ -377,7 +379,7 @@ $$
   - $D_{\text{eff}} = 0{,}20 \times 18.500 = 3.700\text{ €}$，$L = 14.800\text{ €}$，$M = 120$，$r_m = 0{,}04 / 12 = 0{,}00333333\ldots$。
   - 月供 $A_m = 14.800 \times \dfrac{r_m (1+r_m)^{120}}{(1+r_m)^{120}-1} = 149{,}8428\text{ €}$；年供 $\text{Pay}_1 = 12 \times 149{,}8428 = 1.798{,}11\text{ €}$。
   - 第 1 年拆解：利息 $569{,}64\text{ €}$，还本 $1.228{,}47\text{ €}$，年末余额 $13.571{,}53\text{ €}$；第 1 年净现金流 $1.218{,}83 - 1.798{,}11 = -579{,}28\text{ €}$。
-  - 第 10 年末还清（$B_{10} = 0$），10 年累计总利息 $3.181{,}14\text{ €}$，总还款 $17.981{,}14\text{ €}$。因利息支出高于全款净收益（$2.996{,}99\text{ €}$），20 年净收益为 **$-184{,}15\text{ €}$**，IRR = **$-0{,}15\,\%$**，不回本。
+  - 第 10 年末还清（$B_{10} = 0$），10 年累计总利息 $3.181{,}14\text{ €}$，总还款 $17.981{,}14\text{ €}$。因利息支出高于全款净收益（$2.996{,}99\text{ €}$），寿命期（$N = 20$ 年）净收益为 **$-184{,}15\text{ €}$**，IRR = **$-0{,}15\,\%$**，不回本。
 - **分支算例 B2（贷款超期：$T_{\text{loan}} = 25$ 年 $> N = 20$ 年，触发 WARN-05）**：
   - $M = 300$，月供降至 $78{,}12\text{ €}$，第 1 年净现金流 $+281{,}39\text{ €}$。
   - 第 20 年末累计现金流为 $-951{,}77\text{ €}$，但尚余未还本金 $B_{20} = 4.241{,}84\text{ €}$，故寿命期真实净收益 = $-951{,}77 - 4.241{,}84 = -5.193{,}61\text{ €}$。
@@ -392,9 +394,9 @@ $$
 
 $$
 \mathcal{R}(m_{\text{vat}}, t) = \begin{cases}
-\text{false}, & m_{\text{vat}} = \text{KUR} \\
-(0 \le t \le 5), & m_{\text{vat}} = \text{5 年 Regelbesteuerung 后转 KUR} \\
-\text{true}, & m_{\text{vat}} = \text{全程 Regelbesteuerung}
+0, & m_{\text{vat}} = \text{KUR} \\
+\mathbb{I}(0 \le t \le T_{\text{KUR}}), & m_{\text{vat}} = \text{5 年 Regelbesteuerung 后转 KUR} \\
+1, & m_{\text{vat}} = \text{全程 Regelbesteuerung}
 \end{cases}
 $$
 
@@ -409,20 +411,20 @@ $$
 
 由此得第 0 年有效自有资金净流出：$C_{0,\text{eff}} = E_{0,\text{pre}} - V_0$。
 
-2. **第 $t$ 年（$t \ge 1$）在 $\mathcal{R}(m_{\text{vat}}, t) = \text{true}$ 时的三项税务量**（标准税率 $u = 0{,}19$）：
+2. **第 $t$ 年（$t \ge 1$）在 $\mathcal{R}(m_{\text{vat}}, t) = 1$ 时的三项税务量**（标准税率 $u = 0{,}19$）：
    - **运维与换件进项退税** $V_t$（启用 *BMF-Entnahme* 时仅按并网卖电比例 $(1 - q)$ 抵扣）：
      $$V_{\text{opex},t} = O_t \cdot \frac{\omega_{\text{opex}}}{100} \cdot \frac{u}{1 + u}, \qquad V_{\text{rep},t} = \begin{cases} R_t \cdot \dfrac{\tau_{\text{rep}}}{100 + \tau_{\text{rep}}}, & \tau_{\text{rep}} > 0 \\ 0, & \tau_{\text{rep}} = 0 \end{cases}$$
-     $$f_{\text{ent}} = \begin{cases} \max(0,\; 1 - q), & I_{\text{ent}} = \text{true} \\ 1, & I_{\text{ent}} = \text{false} \end{cases}, \qquad V_t = \left(V_{\text{opex},t} + V_{\text{rep},t}\right) \cdot f_{\text{ent}}$$
+     $$f_{\text{ent}} = \begin{cases} \max(0,\; 1 - q), & I_{\text{ent}} = 1 \\ 1, & I_{\text{ent}} = 0 \end{cases}, \qquad V_t = \left(V_{\text{opex},t} + V_{\text{rep},t}\right) \cdot f_{\text{ent}}$$
    - **上网电费销项增值税（过路税，净现金流效应为 0）**：
      $$\text{Pass}_t = \text{FI}_t \cdot u$$
      电网公司额外支付 $\text{Pass}_t$，业主全额转缴税务局，一进一出相抵，因此**不计入** $\text{VAT}_{\text{net},t}$，仅作统计展示。
    - **自用电力无偿价值分配税（*unentgeltliche Wertabgabe*, uWA）**：仅当 $\tau_{\text{buy}} > 0$（购置时享有进项抵扣）、余电上网且**未启用** *BMF-Entnahme* 时征收，计税基数为当年不含税购电单价 $p_t / (1 + u)$：
-     $$\text{uWA}_t = \begin{cases} E_{\text{sc},t} \cdot \dfrac{p_t}{1 + u} \cdot u, & \tau_{\text{buy}} > 0 \text{ 且余电上网且 } I_{\text{ent}} = \text{false} \\[4pt] 0, & \text{其他} \end{cases}$$
+     $$\text{uWA}_t = \begin{cases} E_{\text{sc},t} \cdot \dfrac{p_t}{1 + u} \cdot u, & \tau_{\text{buy}} > 0 \text{ 且余电上网且 } I_{\text{ent}} = 0 \\[4pt] 0, & \text{其他} \end{cases}$$
    - **第 $t$ 年增值税净现金流影响**：
      $$\text{VAT}_{\text{net},t} = V_t - \text{uWA}_t$$
-   当 $\mathcal{R}(m_{\text{vat}}, t) = \text{false}$ 时，$V_t = \text{Pass}_t = \text{uWA}_t = \text{VAT}_{\text{net},t} = 0$。
+   当 $\mathcal{R}(m_{\text{vat}}, t) = 0$ 时，$V_t = \text{Pass}_t = \text{uWA}_t = \text{VAT}_{\text{net},t} = 0$。
 
-3. **三制自动推荐规则**：固定其余输入不变，分别以 KUR、5 年后转 KUR、全程 Regelbesteuerung 独立求解 20 年净收益 $\Pi_{\text{net}}$。默认以 KUR 为基准；仅当某方案净收益严格超过当前最优值 $+10^{-6}\text{ €}$ 时更新推荐方案。
+3. **三制自动推荐规则**：固定其余输入不变，分别以 KUR、5 年后转 KUR、全程 Regelbesteuerung 独立求解寿命期（$N$ 年）净收益 $\Pi_{\text{net}}$。默认以 KUR 为基准；仅当某方案净收益严格超过当前最优值 $+10^{-6}\text{ €}$ 时更新推荐方案。
 
 #### 算例（分支算例 C1 与 C2：P2 系统购置含 $19\,\%$ 增值税、换件 $19\,\%$、运维 $50\,\%$ 含税）
 
@@ -436,7 +438,7 @@ $$
   - 自用税归零：$\text{uWA}_1 = 0\text{ €}$。
   - 运维进项税按并网比例 $1 - q = 1 - 0{,}28440918 = 0{,}71559082$ 抵扣：$V_1 = 15{,}9664 \times 0{,}71559082 = 11{,}43\text{ €}$。
 
-| 场景与制度 | 购置退税 $V_0$ | 持续进项退税 $\sum V_t$ | 自用增值税 $\sum \text{uWA}_t$ | 税务净合计 | 20 年净收益 | 相对 KUR 差额 | 持续回本 | 推荐 |
+| 场景与制度 | 购置退税 $V_0$ | 持续进项退税 $\sum V_t$ | 自用增值税 $\sum \text{uWA}_t$ | 税务净合计 | 寿命期（$N$ 年）净收益 | 相对 KUR 差额 | 持续回本 | 推荐 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | **C1 · KUR** | $0{,}00\text{ €}$ | $0{,}00\text{ €}$ | $0{,}00\text{ €}$ | $0{,}00\text{ €}$ | $2.996{,}99\text{ €}$ | $0{,}00\text{ €}$ | $17{,}80$ 年 | |
 | **C1 · 5 年后转 KUR** | $2.953{,}78\text{ €}$ | $83{,}09\text{ €}$ | $733{,}56\text{ €}$ | $2.303{,}31\text{ €}$ | **$5.300{,}30\text{ €}$** | $+2.303{,}31\text{ €}$ | $16{,}09$ 年 | **推荐** |
@@ -557,7 +559,7 @@ $$
 
 4. **经济性判定与增量回本**：
    - 与测算期算术平均购电电价 $\bar{p} = \dfrac{1}{N} \sum_{t=1}^{N} p_t$ 对比：当 $c_{\text{store}} < \bar{p}$ 时判定为具备正向经济性。
-   - 构造增量累计现金流 $\Delta \text{Cum}_t = \text{Cum}_t - \text{Cum}_t^{(0)}$（$t = 0, \dots, N$），按第 4.8 节持续回本公式计算**储能增量回本年限**；**增量净收益**为 $\Delta \Pi_{\text{net}} = \Pi_{\text{net}} - \Pi_{\text{net}}^{(0)}$。
+   - 构造增量累计现金流 $\Delta \text{Cum}_t = \text{Cum}_t - \text{Cum}_t^{(0)}$（$t = 0, \dots, N$），按第 4.8 节持续回本公式计算**储能增量回本年限**；**增量净收益**为 $\Delta \Pi_{\text{net}} = \Pi_{\text{net}} - \Pi_{\text{net}}^{(0)}$（两者均已扣除各自期末贷款余额，等价于 $\Delta \text{Cum}_N - \Delta B_N$）。注意：增量回本按未扣 $\Delta B_N$ 的 $\Delta \text{Cum}_t$ 计算。数学上可由增量现金流 $\Delta \text{CF}_t = \text{CF}_t - \text{CF}_t^{(0)}$（在 $t = N$ 扣除 $\Delta B_N$）按第 4.8 节方法定义储能增量 IRR，但本计算器 v0.1.0 **不输出**该增量 IRR。
 
 #### 算例（主算例 P2 与 P3 储能专项对比）
 
@@ -567,7 +569,7 @@ $$
   - 单位储能度电成本：
     $$c_{\text{store}} = \frac{5.500 + 2.500 + 2.491{,}85}{29.125{,}48} = 0{,}360229\text{ €/kWh} = \mathbf{36{,}02\text{ ct/kWh}}$$
   - 20 年算术平均购电电价 $\bar{p} = \mathbf{38{,}88\text{ ct/kWh}}$。由于 $36{,}02 < 38{,}88$，具备正向经济性；增量净收益 **$+793{,}67\text{ €}$**，增量回本 **$18{,}49$ 年**。
-- **对比 P3（$15\text{ kWp} + 10\text{ kWh}$ + 电动车/热泵，$C_{\text{total}} = 10.000\text{ kWh}$）**：高用电量使 $\Delta E_{\text{sc}}$ 增至 $43.712{,}19\text{ kWh}$，单位储能度电成本降至 **$26{,}47\text{ ct/kWh}$**，增量净收益达 **$+5.366{,}12\text{ €}$**，增量回本仅 **$9{,}22$ 年**。
+- **对比 P3（$15\text{ kWp} + 10\text{ kWh}$ + 电动车/热泵，$E_{\text{cons}} = 10.000\text{ kWh}$）**：高用电量使 $\Delta E_{\text{sc}}$ 增至 $43.712{,}19\text{ kWh}$，单位储能度电成本降至 **$26{,}47\text{ ct/kWh}$**，增量净收益达 **$+5.366{,}12\text{ €}$**，增量回本仅 **$9{,}22$ 年**。
 
 ---
 
@@ -580,14 +582,14 @@ $$
 - **账户 A（纯 ETF 方案）**：每当光伏方案产生净现金流出（$\text{CF}_t < 0$，包含第 0 年投入与换件/贷款亏空年份），将等额资金 $-\text{CF}_t$ 投入账户 A。
 - **账户 B（光伏收益再投资方案）**：每当光伏方案产生净现金流入（$\text{CF}_t \ge 0$），将等额资金 $+\text{CF}_t$ 投入账户 B。
 
-1. **年度单步复利与 *Vorabpauschale* 预缴税**（对任意账户状态 $(V_{\text{start}}, B_{\text{start}})$，记 $r = r_{\text{ETF}}/100$，$r_{\text{bz}} = r_{\text{bz,in}}/100$）：
+1. **年度单步复利与 *Vorabpauschale* 预缴税**（对任意账户状态 $(V_{\text{start}}, B_{\text{start}})$，记 $r = r_{\text{ETF}}/100$，$\tilde{r}_{\text{bz}} = r_{\text{bz}}/100$）：
 
 $$
 V_{\text{end}} = V_{\text{start}} \cdot (1 + r)
 $$
 
 $$
-\text{VP} = \max\!\left(0,\; \min\!\left(V_{\text{start}} \cdot r_{\text{bz}} \cdot 0{,}70,\; V_{\text{end}} - V_{\text{start}}\right)\right)
+\text{VP} = \max\!\left(0,\; \min\!\left(V_{\text{start}} \cdot \tilde{r}_{\text{bz}} \cdot 0{,}70,\; V_{\text{end}} - V_{\text{start}}\right)\right)
 $$
 
 $$
@@ -608,7 +610,7 @@ $$
 \text{Liq}(V, B) = V - 0{,}184625 \cdot \max(0,\; V - B)
 $$
 
-记纯 ETF 方案税后净资产 $\text{Net}_{\text{ETF},t} = \text{Liq}(V_{A,t}, B_{A,t})$，光伏再投资方案税后净资产（扣除未还贷款余额）$\text{Net}_{\text{PV},t} = \text{Liq}(V_{B,t}, B_{B,t}) - B_{\text{loan},t}$，两者差额：
+记纯 ETF 方案税后净资产 $\text{Net}_{\text{ETF},t} = \text{Liq}(V_{A,t}, B_{A,t})$，光伏再投资方案税后净资产（扣除当年末未还贷款余额 $B_t$）$\text{Net}_{\text{PV},t} = \text{Liq}(V_{B,t}, B_{B,t}) - B_t$。说明：逐年序列在每个年末 $t$ 均扣除该年末贷款余额 $B_t$（全款或贷款还清后 $B_t = 0$，第 0 年扣除初始本金 $B_0 = L$）；测算期末汇总结果取 $t = N$，即扣除 $B_N$。两者差额：
 
 $$
 \Delta_{\text{ETF},t} = \text{Net}_{\text{PV},t} - \text{Net}_{\text{ETF},t}
@@ -637,7 +639,7 @@ $$
 1. **物理自用率上限**：
 
 $$
-q_{\max}^{\text{phys}} = \min\!\left(1{,}0,\; \frac{C_{\text{total}}}{G}\right)
+q_{\max}^{\text{phys}} = \min\!\left(1{,}0,\; \frac{E_{\text{cons}}}{G}\right)
 $$
 
 2. **网格计算**：遍历首年购电价 $p_1 \in \{0{,}25,\; 0{,}32,\; 0{,}40\}\text{ €/kWh}$ 与目标自用率 $q_{\text{target}} \in \{20\,\%,\; 35\,\%,\; 50\,\%,\; 70\,\%\}$，固定其余参数并切换至手动自用率模式运行核心模型（不计储能往返损耗，与手动模式口径一致）：
@@ -646,7 +648,7 @@ $$
 
 #### 算例（主算例 P2 完整 3×4 敏感性矩阵）
 
-主算例中 $C_{\text{total}} = 4.000\text{ kWh}$、$G = 9.800\text{ kWh}$，故物理自用率上限 $q_{\max}^{\text{phys}} = 4.000 / 9.800 = 40{,}8163\,\%$（展示 **$40{,}8\,\%$**），因此 $50\,\%$ 与 $70\,\%$ 两列均被封顶至 $40{,}82\,\%$ 且结果完全相同：
+主算例中 $E_{\text{cons}} = 4.000\text{ kWh}$、$G = 9.800\text{ kWh}$，故物理自用率上限 $q_{\max}^{\text{phys}} = 4.000 / 9.800 = 40{,}8163\,\%$（展示 **$40{,}8\,\%$**），因此 $50\,\%$ 与 $70\,\%$ 两列均被封顶至 $40{,}82\,\%$ 且结果完全相同：
 
 | 首年电价 \ 目标自用率 | $20\,\%$ | $35\,\%$ | $50\,\%$（封顶 $40{,}8\,\%$） | $70\,\%$（封顶 $40{,}8\,\%$） |
 | --- | :---: | :---: | :---: | :---: |
@@ -658,17 +660,17 @@ $$
 
 ## 5. 单位、数值容差与展示精度口径
 
-- **内部运算精度**：所有物理电量、电价、现金流、税额、贷款月度递推、ETF 复利与 IRR 求根均在 IEEE 754 双精度浮点下**全程不截断**运算，仅在最终展示时执行四舍五入。
+- **内部运算精度**：所有物理电量、电价、现金流、税额、贷款月度递推、ETF 复利与 IRR 求根均在 **全程保留完整数值精度不截断**运算，仅在最终展示时执行四舍五入。
 - **数字格式与负零抑制**：采用德式千分位点号与小数逗号（如 `18.500,00`）。当数值落在 $(-\varepsilon,\; \varepsilon)$（$\varepsilon = 10^{-9}$）内时按非负零处理，不输出 `−0,00`。
 - **展示精度汇总表**：
 
 | 展示项 | 小数位数 | 单位 |
 | --- | ---: | --- |
-| 关键指标卡片：持续回本、静态回本、首年经营净额、寿命期净收益、IRR、ETF 净值/差额 | $2$ | 年 / € / % |
-| 吸顶结论条：持续回本、自给率 | $1$ | 年 / % |
-| 吸顶结论条：寿命期净收益 | $0$ | € |
-| 能量条：首年发电量、家庭总用电量 | $0$ | kWh |
-| 能量条：EEG 上网电价、自给率、自用率 | $2$ | ct/kWh / % |
+| 核心汇总指标：持续回本、静态回本、首年经营净额、寿命期净收益、IRR、ETF 净值/差额 | $2$ | 年 / € / % |
+| 概览指标：持续回本、自给率 | $1$ | 年 / % |
+| 概览指标：寿命期净收益 | $0$ | € |
+| 能量去向比例：首年发电量、家庭总用电量 | $0$ | kWh |
+| 能量去向比例：EEG 上网电价、自给率、自用率 | $2$ | ct/kWh / % |
 | 增值税对比表：全部税额、净收益、差额、持续回本 | $2$ | € / 年 |
 | 储能专项：度电存储成本、平均电价、增量净收益、增量回本、总损耗 | $2$ | ct/kWh / € / 年 / kWh |
 | 储能专项：增量自用电量 / 自给率提升 | $0$ / $1$ | kWh / 个百分点 |
@@ -687,7 +689,7 @@ $$
 | **测算期内未回本**（$\text{Cum}_N < -\varepsilon$） | 持续回本为空，展示「测算期内未回本」；寿命期净收益与 IRR 仍正常计算。 | 见分支算例 B1：$\text{Cum}_{20} = -184{,}15\text{ €}$，未回本，IRR $= -0{,}15\,\%$。 |
 | **贷款年限超过测算年限**（$T_{\text{loan}} > N$） | 触发 WARN-05；期末剩余本金 $B_N$ 从寿命期净收益、IRR 末期现金流及光伏再投资 ETF 净资产中扣除。 | 见分支算例 B2：$B_{20} = 4.241{,}84\text{ €}$，净收益从 $-951{,}77\text{ €}$ 调减为 $-5.193{,}61\text{ €}$。 |
 | **全额上网模式** | $a = q = \Delta q_{\text{bat}} = 0$，自用增值税恒为 $0$，储能专项分析与敏感性矩阵禁用；若 $E_{\text{bat}} > 0$ 触发 WARN-06。 | 见分支算例 A（$15\text{ kWp}$ 全额上网 $11{,}56\text{ ct/kWh}$）。 |
-| **手动自用率模式** | 自用率受 $C_{\text{total}}/G$ 与 $1$ 双重封顶；不计电池增量往返损耗（$E_{\text{loss},t} = 0$）；储能专项分析禁用。 | 见主算例 P2 敏感性矩阵 $50\,\% / 70\,\%$ 列封顶至 $40{,}82\,\%$。 |
+| **手动自用率模式** | 自用率受 $E_{\text{cons}}/G$ 与 $1$ 双重封顶；不计电池增量往返损耗（$E_{\text{loss},t} = 0$）；储能专项分析禁用。 | 见主算例 P2 敏感性矩阵 $50\,\% / 70\,\%$ 列封顶至 $40{,}82\,\%$。 |
 | **零利率贷款**（$i_{\text{loan}} = 0$） | 避免分母除零，月供退化为等额本金均摊 $A_m = L / M$，总利息为 $0$。 | $L = 14.800\text{ €}, M = 120 \Rightarrow A_m = 123{,}33\text{ €}$。 |
 | **装机容量 $> 30\text{ kWp}$** | 仍按 EEG $>10\text{–}40\text{ kWp}$ 档加权计算（最高支持 $40\text{ kWp}$），并触发 WARN-01 提示所得税免税上限。 | $P_{\text{kWp}} = 35\text{ kWp}$ 触发 WARN-01，余电上网均价 $6{,}96\text{ ct/kWh}$。 |
 
@@ -706,14 +708,14 @@ $$
 ### 7.2 德国现行法规与财税假设
 
 1. **EEG 2023/2026 上网电价与补贴期**：采用联邦网络局（*Bundesnetzagentur*）2026-08-01 至 2026-12-31 阶梯费率。法定补贴期为投运当年剩余月份 + 20 个完整日历年，本模型保守按**整 20 年**计算；期满后默认按 $4{,}0\text{ ct/kWh}$ 市场价估算（现行 Post-EEG 法定兜底延续至 2032-12-31）。投运后 1 个月内须完成 *Marktstammdatenregister (MaStR)* 登记。
-2. **2025《光伏尖峰法》（*Solarspitzengesetz*）**：在政策说明中提示，新投运系统安装 iMSys 次年起，现货负电价刻钟的上网补贴为 $0\text{ ct/kWh}$（对应时长在 20 年期满后顺延补偿），安装测试完成前馈电功率上限为装机容量的 $60\,\%$。
+2. **2025《光伏尖峰法》（*Solarspitzengesetz*）**：在政策说明中提示，新投运系统安装 iMSys 次年起，现货负电价刻钟的上网补贴为 $0\text{ ct/kWh}$（对应时长按法定系数折算后在 20 年期满后顺延补偿），安装测试完成前馈电功率上限为装机容量的 $60\,\%$。
 3. **增值税零税率与小微企业规则（UStG）**：
    - 2023 年起住宅光伏购置适用 $0\,\%$ 零税率（§ 12 Abs. 3 UStG；$\le 30\text{ kWp}$ 享受免举证简化推定，$>30\text{ kWp}$ 住宅仍可适用但须举证）。
    - 按 § 3 Abs. 1b Satz 2 UStG，购置未享进项抵扣（$\tau_{\text{buy}} = 0$）的系统，即便选 *Regelbesteuerung* 也不征收自用 *uWA*。
    - 小微企业规则（*Kleinunternehmerregelung*, KUR，§ 19 UStG）：2025 年起适用净营业额门槛为上年 $\le 25.000\text{ €}$ 且当年 $\le 100.000\text{ €}$；放弃 KUR 选用 *Regelbesteuerung* 须绑定 5 个日历年。
    - 私有化提取（*Entnahme*）：依据德国联邦财政部 BMF 2023-02-27 函（$>90\,\%$ 私人用途推定免征 *uWA*）与 BMF 2023-11-30 函（提取后持续运维/换件进项税仅按并网卖电比例 $1 - q$ 抵扣）。
 4. **个人所得税免税（§ 3 Nr. 72 EStG，JStG 2024 修订）**：每套居住/商用单元 $\le 30\text{ kWp}$（同一纳税人跨房产累计 $\le 100\text{ kWp}$）免征个人所得税，本模型默认免所得税并在 $>30\text{ kWp}$ 时发出 WARN-01 提醒。
-5. **ETF 投资基金税（*InvStG*）**：按股票型 ETF 适用 $30\,\%$ 部分免税（*Teilfreistellung*）、$26{,}375\,\%$ 资本利得税加团结税（*Abgeltungssteuer* + *Soli*）及 BMF 年度 *Basiszins*（默认 $3{,}20\,\%$，2026 年口径）计算 *Vorabpauschale*。
+5. **ETF 投资基金税（*InvStG*）**：按股票型 ETF 适用 $30\,\%$ 部分免税（*Teilfreistellung*）、$26{,}375\,\%$ 资本利得税加团结税（*Abgeltungsteuer* + *Soli*）及 BMF 年度 *Basiszins*（默认 $3{,}20\,\%$，2026 年口径）计算 *Vorabpauschale*。
 
 ### 7.3 未建模或简化的假设说明
 
