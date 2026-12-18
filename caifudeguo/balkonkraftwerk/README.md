@@ -5,6 +5,7 @@
 - **交付文件**：`caifudeguo/balkonkraftwerk/balkonkraftwerk-rechner.html`（单个自包含 HTML，未压缩 ≤ 120 KB，纯原生 HTML/CSS/JS + 内联 SVG，零外部 CDN，不写 Cookie / localStorage，满足 DSGVO）。
 - **网页版（GitHub Pages，合并到 `caifudeguo/main` 后自动发布）**：
   <https://dich-pixel.github.io/caifudeguo-calculators/balkonkraftwerk/>
+- **假设与数学算法说明**：[ASSUMPTIONS_AND_ALGORITHMS.md](./ASSUMPTIONS_AND_ALGORITHMS.md)（完整数学/物理/财税公式、内置常数表、德国法规假设与分步数值算例）。
 
 ## WordPress 嵌入方式（`<iframe>` + 自动高度 + `?v=` 防缓存）
 
