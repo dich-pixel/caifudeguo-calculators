@@ -6,7 +6,7 @@
 
 ## 1. 文档范围与版本基准
 
-- **适用版本**：v0.1.1（对应线上主分支 `caifudeguo/main` 提交 `234bde911220790d9d24e30c64fb01b956ca7fd4`）。
+- **适用版本**：v0.1.1。
 - **文档定位**：仅涵盖数学、物理、财务与德国税务模型、常数表、参数口径、边界定义与建模假设；不包含任何软件工程实现细节。
 - **核心输出指标**：
   - 首年总发电量、首年自用电量、首年储能往返损耗、首年余电上网量及首年上网比例；
@@ -67,13 +67,13 @@
 | 提醒类别 | 触发条件 | 数学含义 |
 |---|---|---|
 | 补贴超额 | $S > C_{\text{total}} + \varepsilon$ | 初始净投入 $C_0$ 截断为 $0\text{ €}$ |
-| 储能价高于总价（`W-BATCOST`） | $E_{\text{bat}} > \varepsilon$ 且 $C_{\text{bat,eff}} > C_{\text{total}} + \varepsilon$ | 无法拆分无储能对照方案，储能增量对比不可用 |
+| 储能价高于总价（储能成本异常提醒） | $E_{\text{bat}} > \varepsilon$ 且 $C_{\text{bat,eff}} > C_{\text{total}} + \varepsilon$ | 无法拆分无储能对照方案，储能增量对比不可用 |
 | 储能价被忽略 | $E_{\text{bat}} \le \varepsilon$ 且填写了非零 $C_{\text{bat}}$（$\lvert C_{\text{bat}} \rvert > \varepsilon$） | 无储能配置下忽略储能单价 |
 | 换件晚于评估期 | $t_{\text{inv}} > N$，或（$E_{\text{bat}} > \varepsilon$ 且 $t_{\text{bat}} > N$） | 该换件发生在评估期外，不计入评估期现金流 |
 | 零电价 | $p_1 \le \varepsilon$ | 自用电量不产生电费节省 |
 | 余电上网偏高 | 首年上网比例 $> 40\text{ \%} + \varepsilon$ 且 $E_{\text{bat}} \le \varepsilon$ 且 $p_{\text{fit}} \le \varepsilon$ | 提示超过四成发电量无偿上网 |
 | 手动自用率被封顶 | 手动模式下 $q < q_{\text{man}} - \varepsilon$ | 手动填写的自用率受物理上限 $C_{\text{hh}}/G_1$ 或 $98\text{ \%}$ 截断 |
-| 中途跌负后未再回本 | $T_{\text{first}} \neq \text{null}$ 且 $T_{\text{dyn}} = \text{null}$ | 累计净现金流曾转正，但因换件跌负后至第 $N$ 年末仍为负 |
+| 中途跌负后未再回本 | $T_{\text{first}} \neq \varnothing$ 且 $T_{\text{dyn}} = \varnothing$ | 累计净现金流曾转正，但因换件跌负后至第 $N$ 年末仍为负 |
 | 参数偏离常见区间 | $C_{\text{total}} > 5.000\text{ €}$；或 $p_1 > 0{,}60$ 或 $0 < p_1 < 0{,}15\text{ €/kWh}$；或 $g_p < -2\text{ \%}$ 或 $g_p > 6\text{ \%}$；或 $p_{\text{fit}} > 0{,}20\text{ €/kWh}$；或 $d > 1{,}5\text{ \%}$；或 $C_{\text{hh}} < 500$ 或 $C_{\text{hh}} > 15.000\text{ kWh}$；或开启 ETF 对比时 $r_{\text{etf}} < 0\text{ \%}$ 或 $r_{\text{etf}} > 12\text{ \%}$ | 提示确认输入是否符合常见市场区间 |
 | 功率超 960 Wp 提示 | $P_{\text{wp}} > 960\text{ Wp}$ | 依 *DIN VDE V 0126-95:2025-12* 提示普通 *Schuko* 插座上限为 $960\text{ Wp}$ |
 
@@ -92,7 +92,7 @@
 
 ## 3. 内置常数与系数表
 
-以下全部常数与系数表均精确取自线上 v0.1.1 计算引擎：
+以下全部常数与系数表均与计算器 v0.1.1 实际取值完全一致：
 
 ### 3.1 发电量估算系数
 
@@ -358,9 +358,9 @@ $$
     $$
     T_{\text{first}} = (t - 1) + \frac{-\text{Cum}_{t-1}}{\text{Cum}_t - \text{Cum}_{t-1}}
     $$
-  - 若不存在这样的 $t$，则 $T_{\text{first}} = \text{null}$。
+  - 若不存在这样的 $t$，则 $T_{\text{first}} = \varnothing$。
 - **持续回本 $T_{\text{dyn}}$**（作为主展示动态回本年限）：
-  - 若期末 $\text{Cum}_N < -\varepsilon$，则评估期内未持续回本，$T_{\text{dyn}} = \text{null}$；
+  - 若期末 $\text{Cum}_N < -\varepsilon$，则评估期内未持续回本，$T_{\text{dyn}} = \varnothing$；
   - 否则寻找最后一个满足 $\text{Cum}_t < -\varepsilon$ 的年份 $t_{\text{last}} \in \{0, 1, \dots, N-1\}$：
     - 若不存在这样的年份（即全年序列始终 $\ge -\varepsilon$，例如 $C_0 = 0$ 且从未因换件跌负），则 $T_{\text{dyn}} = 0$；
     - 否则令 $t^{\star} = t_{\text{last}} + 1$，则：
@@ -387,7 +387,7 @@ $$
 - **根筛选与多根保护**：
   - 若 $\mathcal{R} = \varnothing$：若 $S_{\text{all}} > \varepsilon$ 且 $\text{NPV}(10) > \varepsilon$，判定为 $\mathbf{> 1.000\text{ \%}}$（超上界）；否则为「超出求解区间」。
   - 设正根集合 $\mathcal{R}_+ = \{r \in \mathcal{R} \mid r > \varepsilon\}$：
-    - 若 $|\mathcal{R}_+| > 1$（存在多个正根），**或**（$S_{\text{all}} < -\varepsilon$ 且 $|\mathcal{R}_+| \ge 1$，即总现金流净亏损却因后期大额换件产生虚假正根），则禁用正 IRR，状态判为 `multiple_roots`（**不适用：多根**）；
+    - 若 $|\mathcal{R}_+| > 1$（存在多个正根），**或**（$S_{\text{all}} < -\varepsilon$ 且 $|\mathcal{R}_+| \ge 1$，即总现金流净亏损却因后期大额换件产生虚假正根），则禁用正 IRR，状态判为 多正根不可判定（**不适用：多根**）；
     - 若 $|\mathcal{R}_+| = 1$（且总现金流非亏），取唯一正根；
     - 若 $|\mathcal{R}_+| = 0$（仅有非正根），取 $\max \mathcal{R}$。
 
@@ -409,7 +409,7 @@ $$
 #### 1. 两种对照模式与储能价格确定
 - **已装储能模式**（$E_{\text{bat}} > \varepsilon$）：
   - 若用户填写了 $C_{\text{bat}}$，则有效储能价 $C_{\text{bat,eff}} = C_{\text{bat}}$；否则按默认单价估算 $C_{\text{bat,eff}} = 325 \cdot E_{\text{bat}}$。
-  - **不可拆分判定（`W-BATCOST`）**：若 $C_{\text{bat,eff}} > C_{\text{total}} + \varepsilon$，储能价高于总价，无法构造非负的无储能总价，直接标记储能对比不可用并触发提醒。
+  - **不可拆分判定（储能成本异常提醒）**：若 $C_{\text{bat,eff}} > C_{\text{total}} + \varepsilon$，储能价高于总价，无法构造非负的无储能总价，直接标记储能对比不可用并触发提醒。
   - 否则，有储能方案即为当前方案；无储能对照方案为 $E_{\text{bat}}' = 0$、$C_{\text{total}}' = C_{\text{total}} - C_{\text{bat,eff}}$、其余参数（含补贴 $S$）保持不变。
 - **可加装储能模式**（$E_{\text{bat}} \le \varepsilon$）：
   - 无储能方案即为当前方案；有储能对照方案默认加装 $E_{\text{addon}} = 2{,}0\text{ kWh}$、总价增加 $C_{\text{addon}} = 650\text{ €}$（其余参数不变）。
@@ -456,11 +456,11 @@ $$
 
 为在同一现金流口径下比较「不买阳台光伏、把同等资金投入累积型股票 ETF」与「买阳台光伏、把每年省下的电费与上网收益投入同一 ETF」，模型同时追踪两个平行 ETF 账户：
 
-- **方案 A（只投 ETF）**：第 0 年期初投入 $C_0$（即 $V_0^{(A)} = B_0^{(A)} = C_0$），第 $t$ 年末将光伏方案当年的换件支出 $R_t$ 视作追加投入存入 ETF（$\text{Contrib}_t^{(A)} = R_t$）。
-- **方案 B（阳台光伏 + 收益再投资 ETF）**：第 0 年期初余额 $0$（$V_0^{(B)} = B_0^{(B)} = 0$），第 $t$ 年末将光伏当年的电费节省与上网毛收益 $B_t = \text{Save}_t + \text{Feed}_t$ 存入 ETF（$\text{Contrib}_t^{(B)} = B_t$）。
+- **方案 A（只投 ETF）**：第 0 年期初投入 $C_0$（即 $V_0^{(A)} = K_0^{(A)} = C_0$），第 $t$ 年末将光伏方案当年的换件支出 $R_t$ 视作追加投入存入 ETF（$\text{Contrib}_t^{(A)} = R_t$）。
+- **方案 B（阳台光伏 + 收益再投资 ETF）**：第 0 年期初余额 $0$（$V_0^{(B)} = K_0^{(B)} = 0$），第 $t$ 年末将光伏当年的电费节省与上网毛收益 $B_t = \text{Save}_t + \text{Feed}_t$ 存入 ETF（$\text{Contrib}_t^{(B)} = B_t$）。
 
 #### 单年账户递推公式（两账户共用）
-设年初账户市值为 $V_{t-1}$、累计税务成本基数为 $B_{t-1}$，税前年化收益率 $r = r_{\text{etf}} / 100$，基准利率 $r_b = r_{\text{basis}} / 100$，年末追加存入资金为 $\Delta C_t$：
+设年初账户市值为 $V_{t-1}$、累计税务成本基数为 $K_{t-1}$，税前年化收益率 $r = r_{\text{etf}} / 100$，基准利率 $r_b = r_{\text{basis}} / 100$，年末追加存入资金为 $\Delta C_t$：
 
 1. **税前增值**：
    $$
@@ -470,17 +470,17 @@ $$
    $$
    \text{VP}_t = \max\!\left(0,\; \min\!\left(V_{t-1} \cdot r_b \cdot 0{,}70,\;\; V_t^{\text{pre}} - V_{t-1}\right)\right)
    $$
-3. **当年预扣税额**（适用 $30\text{ \%}$ 股票基金部分免税 *Teilfreistellung* 与 $26{,}375\text{ \%}$ *Abgeltungssteuer + Soli*，**不扣除 *Sparerpauschbetrag***）：
+3. **当年预扣税额**（适用 $30\text{ \%}$ 股票基金部分免税 *Teilfreistellung* 与 $26{,}375\text{ \%}$ *Abgeltungsteuer + Soli*，**不扣除 *Sparerpauschbetrag***）：
    $$
    \text{Tax}_{\text{VP},t} = 0{,}26375 \cdot \text{VP}_t \cdot (1 - 0{,}30) = 0{,}184625 \cdot \text{VP}_t
    $$
 4. **扣税、上调税务基数并计入年末追加投入**（已征过预扣税的 $\text{VP}_t$ 计入成本基数，防止期末重复征税）：
    $$
-   V_t = V_t^{\text{pre}} - \text{Tax}_{\text{VP},t} + \Delta C_t, \qquad B_t = B_{t-1} + \text{VP}_t + \Delta C_t
+   V_t = V_t^{\text{pre}} - \text{Tax}_{\text{VP},t} + \Delta C_t, \qquad K_t = K_{t-1} + \text{VP}_t + \Delta C_t
    $$
 5. **当年末假设全部卖出时的潜在资本利得税与税后清算净值**：
    $$
-   \text{Tax}_{\text{lat},t} = 0{,}26375 \cdot \max\!\left(0,\; (V_t - B_t) \cdot (1 - 0{,}30)\right)
+   \text{Tax}_{\text{lat},t} = 0{,}26375 \cdot \max\!\left(0,\; (V_t - K_t) \cdot (1 - 0{,}30)\right)
    $$
    $$
    \text{Liq}_t = V_t - \text{Tax}_{\text{lat},t}
@@ -493,19 +493,19 @@ $$
 
 > **【主算例 P2：ETF 机会成本第 1–2 年递推与第 15 年末结果】**
 > 参数：$r = 6{,}0\text{ \%}$，$r_b = 3{,}2\text{ \%}$，有效税率 $0{,}26375 \times 0{,}70 = 0{,}184625$。
-> - **方案 A 第 1 年**（$V_0 = B_0 = 700{,}00\text{ €}$，$\Delta C_1 = R_1 = 0$）：
+> - **方案 A 第 1 年**（$V_0 = K_0 = 700{,}00\text{ €}$，$\Delta C_1 = R_1 = 0$）：
 >   - $V_1^{\text{pre}} = 700 \times 1{,}06 = 742{,}00\text{ €}$，增值 $42{,}00\text{ €}$；
 >   - $\text{VP}_1 = \min(700 \times 0{,}032 \times 0{,}70,\; 42{,}00) = \min(\mathbf{15{,}68},\; 42{,}00) = \mathbf{15{,}68\text{ €}}$；
 >   - $\text{Tax}_{\text{VP},1} = 0{,}184625 \times 15{,}68 = \mathbf{2{,}8949\text{ €}}$；
->   - $V_1 = 742{,}00 - 2{,}8949 = \mathbf{739{,}1051\text{ €}}$，$B_1 = 700 + 15{,}68 = \mathbf{715{,}68\text{ €}}$；
+>   - $V_1 = 742{,}00 - 2{,}8949 = \mathbf{739{,}1051\text{ €}}$，$K_1 = 700 + 15{,}68 = \mathbf{715{,}68\text{ €}}$；
 >   - 潜在卖出税 $\text{Tax}_{\text{lat},1} = 0{,}184625 \times (739{,}1051 - 715{,}68) = \mathbf{4{,}3249\text{ €}}$；
 >   - 第 1 年末清算净值 $\text{Liq}_1^{(A)} = 739{,}1051 - 4{,}3249 = \mathbf{734{,}78\text{ €}}$。
-> - **方案 B 第 1 年**（$V_0 = B_0 = 0$，$\Delta C_1 = B_1 = 403{,}9168\text{ €}$）：
->   - 年初余额为 $0$，故 $\text{VP}_1 = 0$、$\text{Tax}_{\text{VP},1} = 0$；年末存入后 $V_1 = B_1 = \text{Liq}_1^{(B)} = \mathbf{403{,}92\text{ €}}$。
-> - **方案 B 第 2 年**（$V_1 = B_1 = 403{,}9168\text{ €}$，$\Delta C_2 = B_2 = 409{,}9352\text{ €}$）：
+> - **方案 B 第 1 年**（$V_0 = K_0 = 0$，$\Delta C_1 = B_1 = 403{,}9168\text{ €}$）：
+>   - 年初余额为 $0$，故 $\text{VP}_1 = 0$、$\text{Tax}_{\text{VP},1} = 0$；年末存入后 $V_1 = K_1 = \text{Liq}_1^{(B)} = \mathbf{403{,}92\text{ €}}$。
+> - **方案 B 第 2 年**（$V_1 = K_1 = 403{,}9168\text{ €}$，$\Delta C_2 = B_2 = 409{,}9352\text{ €}$）：
 >   - $V_2^{\text{pre}} = 403{,}9168 \times 1{,}06 = 428{,}1518\text{ €}$，增值 $24{,}2350\text{ €}$；
 >   - $\text{VP}_2 = \min(403{,}9168 \times 0{,}032 \times 0{,}70,\; 24{,}2350) = \mathbf{9{,}0477\text{ €}}$，$\text{Tax}_{\text{VP},2} = \mathbf{1{,}6704\text{ €}}$；
->   - $V_2 = 428{,}1518 - 1{,}6704 + 409{,}9352 = \mathbf{836{,}4165\text{ €}}$，$B_2 = 403{,}9168 + 9{,}0477 + 409{,}9352 = \mathbf{822{,}8997\text{ €}}$；
+>   - $V_2 = 428{,}1518 - 1{,}6704 + 409{,}9352 = \mathbf{836{,}4165\text{ €}}$，$K_2 = 403{,}9168 + 9{,}0477 + 409{,}9352 = \mathbf{822{,}8997\text{ €}}$；
 >   - $\text{Tax}_{\text{lat},2} = 0{,}184625 \times (836{,}4165 - 822{,}8997) = \mathbf{2{,}4955\text{ €}}$，$\text{Liq}_2^{(B)} = \mathbf{833{,}92\text{ €}}$（此时已反超方案 A 的 $771{,}50\text{ €}$，差额 $+62{,}42\text{ €}$）。
 > - **第 15 年末最终结果**（含方案 A 在第 10 年末追加存入逆变器更换费 $150\text{ €}$）：
 >   - 方案 A 税后清算净值 $\text{Liq}_{15}^{(A)} = \mathbf{1.676{,}17\text{ €}}$（账面 $1.778{,}90\text{ €}$，基数 $1.222{,}46\text{ €}$）；
@@ -523,12 +523,12 @@ $$
 
 对每个单元格 $(i, j)$，以手动自用率模式传入 $q_{j,\text{pct}}$ 并以电价 $p_i$ 独立运行单情景计算，输出该格的持续动态回本年限 $T_{\text{dyn}}^{(i,j)}$ 与累计净收益 $\text{NP}_N^{(i,j)}$。
 
-#### 2. 自用率封顶判定（`capped`）
+#### 2. 自用率封顶判定（物理封顶）
 设单元格实际采用的有效自用率为 $q_{\text{eff}}^{(i,j)} = \min(q_j,\; 0{,}98,\; C_{\text{hh}} / G_1)$。当：
 $$
 q_{\text{eff}}^{(i,j)} < q_j - 10^{-12}
 $$
-时，标记该格为**受限（`capped`）**并附注实际生效的 $q_{\text{eff}}^{(i,j)}$（且单元格评估不向主情景注入额外提醒）。
+时，标记该格为**受限（物理封顶）**并附注实际生效的 $q_{\text{eff}}^{(i,j)}$（且单元格评估不向主情景注入额外提醒）。
 
 #### 3. 当前情景单元格高亮规则（归一化欧氏距离）
 设当前用户配置的电价为 $p_1$、有效自用率（百分数）为 $q_{\text{eff,pct}} = 100 \cdot q$。仅当单元格满足双维容差：
@@ -548,9 +548,9 @@ $$
 > - $95\text{ \%}$：回本 $1{,}3\text{ 年}$（$1{,}2729$），净收益 $+8.288\text{ €}$。
 > - P2 默认自用率为 $70{,}0\text{ \%}$，距 $60\text{ \%}$ 和 $80\text{ \%}$ 均为 $10\text{ \%}$（$> 2{,}5\text{ \%}$），故无单元格高亮。
 
-> **【分支算例 1：低用电家庭触发矩阵受限（`capped`）】**
+> **【分支算例 1：低用电家庭触发矩阵受限（物理封顶）】**
 > - 在 P2 基础上仅将家庭年用电量改为 $C_{\text{hh}} = 1.200\text{ kWh}$。物理上限 $C_{\text{hh}} / G_1 = 1.200 / 1.803{,}20 = \mathbf{66{,}5484\text{ \%}}$（展示为 $66{,}5\text{ \%}$）。
-> - 在 $0{,}32\text{ €/kWh}$ 行中：$40\text{ \%}$ 与 $60\text{ \%}$ 正常生效；$80\text{ \%}$ 与 $95\text{ \%}$ 两列均被截断至 $66{,}5484\text{ \%}$，触发 `capped`（**受限 66,5 %**），两格结果均为回本 **$1{,}8\text{ 年}$**（$1{,}8108$）、净收益 **$+5.551\text{ €}$**（$5.551{,}35\text{ €}$）。
+> - 在 $0{,}32\text{ €/kWh}$ 行中：$40\text{ \%}$ 与 $60\text{ \%}$ 正常生效；$80\text{ \%}$ 与 $95\text{ \%}$ 两列均被截断至 $66{,}5484\text{ \%}$，触发 物理封顶（**受限 66,5 %**），两格结果均为回本 **$1{,}8\text{ 年}$**（$1{,}8108$）、净收益 **$+5.551\text{ €}$**（$5.551{,}35\text{ €}$）。
 
 > **【分支算例 2：当前格高亮欧氏容差验证】**
 > - 若当前电价 $p_1 = 0{,}324\text{ €/kWh}$、手动自用率 $q_{\text{eff,pct}} = 61{,}5\text{ \%}$：
@@ -577,7 +577,7 @@ $$
 2. **数值归零与容差**：
    - 通用数值比较容差 $\varepsilon = 10^{-9}$；展示数值满足 $|x| < 10^{-9}$ 时统一归零为 $0$（消除 $-0{,}00$）；
    - IRR 求根残差与区间收敛容差 $10^{-12}$，重根去重容差 $10^{-7}$；
-   - 敏感性矩阵 `capped` 判定容差 $10^{-12}$；
+   - 敏感性矩阵 物理封顶 判定容差 $10^{-12}$；
    - 首次回本与持续回本的差异提示阈值 $0{,}01\text{ 年}$。
 3. **展示层四舍五入精度**（采用德语数字格式：千位分隔符 `.`，小数点 `,`）：
    - **金额**：核心 KPI、逐年明细表、储能与 ETF 对比保留 **2 位小数**（如 `5.883,37 €`）；结论摘要与敏感性矩阵净收益保留 **0 位小数（取整）**（如 `5.883 €`）。
@@ -591,16 +591,16 @@ $$
 
 ## 6. 边界与特殊情况的数学定义（含算例）
 
-| 特殊情景 | 数学判定条件 | 指标定义与输出 | 精确数值算例（来自线上引擎） |
+| 特殊情景 | 数学判定条件 | 指标定义与输出 | 精确数值算例（计算器实际算得） |
 |---|---|---|---|
 | **零净投入 / 全额或超额补贴** | $S \ge C_{\text{total}} \implies C_0 = 0$ | 若 $S > C_{\text{total}} + \varepsilon$ 提示补贴超额；$T_{\text{static}} = 0$，$T_{\text{first}} = 0$；若无后续跌负则 $T_{\text{dyn}} = 0$；IRR 判为「不适用（无投入）」（当后续总现金流 $> \varepsilon$）。 | P2 设 $S = 800\text{ €} > 700\text{ €}$：$C_0 = 0$，$T_{\text{static}} = T_{\text{first}} = T_{\text{dyn}} = 0{,}0\text{ 年}$，$\text{NP}_{15} = +6.583{,}37\text{ €}$，IRR 不适用（无投入）。 |
 | **$C_0 = 0$ 中途跌负再转正** | $C_0 = 0$，但某年换件使 $\text{Cum}_t < -\varepsilon$ 且期末 $\text{Cum}_N \ge -\varepsilon$ | $T_{\text{first}} = 0$，但 $T_{\text{dyn}}$ 取最后一次由负转正的线性插值年份（严格区分首次回本与持续回本）。 | $P_{\text{wp}} = 600\text{ Wp}$，$C_{\text{total}} = S = 400\text{ €}$（$C_0 = 0$），$C_{\text{hh}} = 2.000\text{ kWh}$，$t_{\text{inv}} = 2$，$R_{\text{inv}} = 400\text{ €}$：$\text{Cum}_0 = 0$，$\text{Cum}_1 = +131{,}71\text{ €}$，$\text{Cum}_2 = -134{,}6135\text{ €}$，$\text{Cum}_3 = +1{,}0528\text{ €}$ $\implies$ $T_{\text{first}} = 0{,}0\text{ 年}$，$T_{\text{dyn}} = 2 + \frac{134{,}6135}{135{,}6663} = \mathbf{2{,}9922\text{ 年}}$（展示 $3{,}0\text{ 年}$）。 |
-| **中途回本后跌负且期末未恢复** | $T_{\text{first}} \neq \text{null}$ 且 $\text{Cum}_N < -\varepsilon$ | $T_{\text{dyn}} = \text{null}$（超过使用年限），触发「中途跌负未恢复」提醒。 | 见下行多根算例：$T_{\text{first}} = 2{,}26\text{ 年}$，$T_{\text{dyn}} = \text{null}$，$\text{NP}_{10} = -21{,}29\text{ €}$。 |
-| **IRR 多正根或亏损伴随正根** | $\lvert\mathcal{R}_+\rvert > 1$，或（$S_{\text{all}} < -\varepsilon$ 且 $\lvert\mathcal{R}_+\rvert \ge 1$） | 禁用虚假正 IRR，状态判为 **`multiple_roots`（不适用：多根）**。 | $P_{\text{wp}} = 800\text{ Wp}$，$C_{\text{total}} = 400\text{ €}$，$N = 10$，$t_{\text{inv}} = 10$，$R_{\text{inv}} = 1.500\text{ €}$：累计净亏损 $\text{NP}_{10} = \mathbf{-21{,}29\text{ €}}$，但早期正现金流使 $\text{NPV}(r)$ 存在正根 $\implies$ IRR 判为**不适用（多根）**。 |
+| **中途回本后跌负且期末未恢复** | $T_{\text{first}} \neq \varnothing$ 且 $\text{Cum}_N < -\varepsilon$ | $T_{\text{dyn}} = \varnothing$（超过使用年限），触发「中途跌负未恢复」提醒。 | 见下行多根算例：$T_{\text{first}} = 2{,}26\text{ 年}$，$T_{\text{dyn}} = \varnothing$，$\text{NP}_{10} = -21{,}29\text{ €}$。 |
+| **IRR 多正根或亏损伴随正根** | $\lvert\mathcal{R}_+\rvert > 1$，或（$S_{\text{all}} < -\varepsilon$ 且 $\lvert\mathcal{R}_+\rvert \ge 1$） | 禁用虚假正 IRR，状态判为 **多正根不可判定（不适用：多根）**。 | $P_{\text{wp}} = 800\text{ Wp}$，$C_{\text{total}} = 400\text{ €}$，$N = 10$，$t_{\text{inv}} = 10$，$R_{\text{inv}} = 1.500\text{ €}$：累计净亏损 $\text{NP}_{10} = \mathbf{-21{,}29\text{ €}}$，但早期正现金流使 $\text{NPV}(r)$ 存在正根 $\implies$ IRR 判为**不适用（多根）**。 |
 | **IRR 超过求解上界** | $\mathcal{R} = \varnothing$ 且 $S_{\text{all}} > \varepsilon$ 且 $\text{NPV}(10) > \varepsilon$ | 判定为 **$> 1.000\text{ \%}$**（超上界）。 | P2 设 $C_{\text{total}} = 20\text{ €}$（$S = 0$）：首年省 $403{,}92\text{ €}$，静态与动态回本均约 $0{,}05\text{ 年}$（展示 $0{,}0\text{ 年}$），IRR 展示为 **$> 1.000\text{ \%}$**。 |
-| **零电价且零上网补贴** | $p_1 = 0$ 且 $p_{\text{fit}} = 0$ | 每年收益 $B_t = 0$；若 $C_0 > 0$ 则 $T_{\text{static}} = T_{\text{first}} = T_{\text{dyn}} = \text{null}$，IRR 无符号变化。 | — |
+| **零电价且零上网补贴** | $p_1 = 0$ 且 $p_{\text{fit}} = 0$ | 每年收益 $B_t = 0$；若 $C_0 > 0$ 则 $T_{\text{static}} = T_{\text{first}} = T_{\text{dyn}} = \varnothing$，IRR 无符号变化。 | — |
 | **电价涨幅为负或为零** | $g_p \le 0$ | $p_t = p_1 (1 + g_p / 100)^{t-1}$ 正常递减或持平（合法下界 $-10\text{ \%}$）。 | — |
-| **储能为 0 或储能价超总价** | $E_{\text{bat}} = 0$ 或 $C_{\text{bat,eff}} > C_{\text{total}} + \varepsilon$ | $E_{\text{bat}} = 0$ 时损耗恒为 $0$ 且电池更换不触发；$C_{\text{bat,eff}} > C_{\text{total}} + \varepsilon$ 时触发 `W-BATCOST` 且储能增量对比不可用。 | — |
+| **储能为 0 或储能价超总价** | $E_{\text{bat}} = 0$ 或 $C_{\text{bat,eff}} > C_{\text{total}} + \varepsilon$ | $E_{\text{bat}} = 0$ 时损耗恒为 $0$ 且电池更换不触发；$C_{\text{bat,eff}} > C_{\text{total}} + \varepsilon$ 时触发 储能成本异常提醒 且储能增量对比不可用。 | — |
 
 ---
 
@@ -624,7 +624,8 @@ $$
 3. **登记与免申报例外（§ 5 Abs. 5 MaStRV）**：设备须在投运后 1 个月内在 *Marktstammdatenregister*（*MaStR*）登记；免向电网运营商（*Netzbetreiber*）单独申报仅适用于无偿并网且不含储能的设备。申请上网补贴（*Einspeisevergütung*）或加装储能（须在 MaStR 单独登记为 *Stromspeicher*，部分电网运营商对 AC 耦合储能要求单独申报）均不再适用全免申报规则。
 4. **老式机械电表与 2025《光伏尖峰法》（*Solarspitzengesetz*）**：电网运营商更换数字电表前，老式机械电表（*Ferraris-Zähler*）允许临时倒转作为过渡（§ 10a Abs. 3 EEG 2023，注：本模型未对临时倒转额外建模为 $100\text{ \%}$ 自用）；常规无偿并网阳台光伏（$\le 2\text{ kWp} / \le 800\text{ VA}$）豁免 2025 年《光伏尖峰法》的 $60\text{ \%}$ 上网功率限制及负电价零补贴规则。
 5. **租房者与公寓业主权利（§ 554 BGB / § 20 Abs. 2 Nr. 5 WEG）**：安装阳台光伏属法定「优先措施」（*privilegierte Maßnahme*），但仍须事先申请并获房东同意或业主大会决议。
-6. **ETF 税务口径（*InvStG* / *EStG*）**：仅模拟累积型股票 ETF（*thesaurierender Aktien-ETF*），适用 $26{,}375\text{ \%}$ 资本利得税（含 $5{,}5\text{ \%}$ *Solidaritätszuschlag*，不含教会税 *Kirchensteuer*）与 $30\text{ \%}$ *Teilfreistellung*；**假设年度储蓄免税额（*Sparerpauschbetrag*，单身 $1.000\text{ €}$ / 夫妻联合申报 $2.000\text{ €}$）已在其他资本收益中用满，不予扣减**。
+6. **光伏收益所得税豁免（§ 3 Nr. 72 EStG，经 JStG 2024 修订）**：每个住宅/商业单元不超过 30 kWp 的光伏设备收益免征个人所得税（*Einkommensteuer*），因此即使启用可选的上网补贴（*Einspeisevergütung*），也不产生所得税。
+7. **ETF 税务口径（*InvStG* / *EStG*）**：仅模拟累积型股票 ETF（*thesaurierender Aktien-ETF*），适用 $26{,}375\text{ \%}$ 资本利得税（含 $5{,}5\text{ \%}$ *Solidaritätszuschlag*，不含教会税 *Kirchensteuer*）与 $30\text{ \%}$ *Teilfreistellung*；**假设年度储蓄免税额（*Sparerpauschbetrag*，单身 $1.000\text{ €}$ / 夫妻联合申报 $2.000\text{ €}$）已在其他资本收益中用满，不予扣减**。
 
 ### 7.3 未建模或简化的假设说明
 
