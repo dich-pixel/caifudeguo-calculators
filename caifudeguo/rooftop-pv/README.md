@@ -3,6 +3,7 @@
 为 [caifudeguo.de](https://www.caifudeguo.de/) 开发的单文件静态计算器（原创实现，非 finanzfluss/calculators 派生作品）。
 
 - **交付文件**：`caifudeguo/rooftop-pv/photovoltaik-rechner.html`（单个自包含 HTML，未压缩 ≤ 180 KB，纯原生 HTML/CSS/JS + 内联 SVG，零外部 CDN，不写 Cookie / localStorage，满足 DSGVO）。
+- **假设与数学算法说明**：[`ASSUMPTIONS_AND_ALGORITHMS.md`](./ASSUMPTIONS_AND_ALGORITHMS.md)（完整物理、财务、税务数学模型、内置常数表与逐步算例）。
 - **网页版（GitHub Pages，合并到 `caifudeguo/main` 后自动发布）**：
   <https://dich-pixel.github.io/caifudeguo-calculators/rooftop-pv/>
 
