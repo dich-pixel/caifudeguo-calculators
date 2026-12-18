@@ -34,6 +34,9 @@ jobs:
           cp -a caifudeguo/av-ui/dist/. _site/av-depot/
           mkdir -p _site/gaiban
           cp -a caifudeguo/gaiban/dist/. _site/gaiban/
+          mkdir -p _site/balkonkraftwerk
+          cp caifudeguo/balkonkraftwerk/balkonkraftwerk-rechner.html _site/balkonkraftwerk/index.html
+          cp caifudeguo/balkonkraftwerk/balkonkraftwerk-rechner.html _site/balkonkraftwerk/balkonkraftwerk-rechner.html
           cp caifudeguo/pages/index.html _site/index.html
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3

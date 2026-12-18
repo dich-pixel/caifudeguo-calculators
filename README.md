@@ -17,7 +17,7 @@ Copyright of the original code: Finflow GmbH and the upstream contributors.
 
 Branch `caifudeguo/main` holds all changes; `main` mirrors upstream.
 
-This fork currently ships three calculators for [caifudeguo.de](https://www.caifudeguo.de/). 本 fork 目前提供下面三个计算器。GitHub Pages 首页：<https://dich-pixel.github.io/caifudeguo-calculators/>
+This fork currently ships four calculators for [caifudeguo.de](https://www.caifudeguo.de/). 本 fork 目前提供下面四个计算器。GitHub Pages 首页：<https://dich-pixel.github.io/caifudeguo-calculators/>
 
 ### AV-Depot calculator / 养老投资账户计算器（0.4.0）
 
@@ -49,6 +49,14 @@ WordPress 插件 `caifu-gaiban`，短代码 `[caifu_gaiban]`。重做文章「�
 
 最新发布版 **0.1.4**（GitHub Release [caifu-gaiban-v0.1.4](https://github.com/dich-pixel/caifudeguo-calculators/releases/tag/caifu-gaiban-v0.1.4)，插件包 `caifu-gaiban-0.1.4-2e03429.zip`）。详见 [`caifudeguo/gaiban/README.md`](./caifudeguo/gaiban/README.md)。
 
+### 阳台光伏（Balkonkraftwerk）回本计算器（0.1.0）
+
+单文件静态 HTML 计算器（`caifudeguo/balkonkraftwerk/balkonkraftwerk-rechner.html`，零外部 CDN，支持 WordPress `<iframe>` 自动高度嵌入、顶部 `CONFIG` 配置、中德双语、储能增量对比、ETF 机会成本对比、敏感性矩阵、分享链接与 CSV 导出）。原创实现，**不是** finanzfluss/calculators 的派生作品。网页版（GitHub Pages，无需 WordPress）：
+
+<https://dich-pixel.github.io/caifudeguo-calculators/balkonkraftwerk/>
+
+嵌入方式与 `CONFIG` 说明见 [`caifudeguo/balkonkraftwerk/README.md`](./caifudeguo/balkonkraftwerk/README.md)。
+
 ### Change log
 
 | Date       | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -69,6 +77,7 @@ WordPress 插件 `caifu-gaiban`，短代码 `[caifu_gaiban]`。重做文章「�
 | 2026-11-28 | Publish the AV-Depot UI on GitHub Pages: <https://dich-pixel.github.io/caifudeguo-calculators/av-depot/> (workflow `.github/workflows/pages.yml`, `pnpm run av:build`). |
 | 2026-11-28 | AV-Depot: Chinese / pure-German language toggle. `?lang=de` or `?lang=zh` wins; otherwise Chinese. No browser storage. Shortcode `[caifudeguo_av_depot]` accepts `lang`. |
 | 2026-12-03 | AV-Depot 0.4.0: version bump recording the language toggle and GitHub Pages deployment. Plugin zip `caifudeguo-av-depot-0.4.0-893bdba.zip`. Calculation core unchanged. |
+| 2026-12-18 | 阳台光伏（Balkonkraftwerk）回本计算器 0.1.0 (`caifudeguo/balkonkraftwerk/`): single-file static HTML calculator with inline SVG charts, zh/de UI, storage & ETF comparison, sensitivity matrix, CSV export, share link, `postMessage` auto-height, and GitHub Pages deployment (<https://dich-pixel.github.io/caifudeguo-calculators/balkonkraftwerk/>). Original work; upstream `src/` unchanged. |
 
 ---
 
