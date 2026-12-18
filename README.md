@@ -49,7 +49,7 @@ WordPress 插件 `caifu-gaiban`，短代码 `[caifu_gaiban]`。重做文章「�
 
 最新发布版 **0.1.4**（GitHub Release [caifu-gaiban-v0.1.4](https://github.com/dich-pixel/caifudeguo-calculators/releases/tag/caifu-gaiban-v0.1.4)，插件包 `caifu-gaiban-0.1.4-2e03429.zip`）。详见 [`caifudeguo/gaiban/README.md`](./caifudeguo/gaiban/README.md)。
 
-### 阳台光伏（Balkonkraftwerk）回本计算器（0.1.0）
+### 阳台光伏（Balkonkraftwerk）回本计算器（0.1.1）
 
 单文件静态 HTML 计算器（`caifudeguo/balkonkraftwerk/balkonkraftwerk-rechner.html`，零外部 CDN，支持 WordPress `<iframe>` 自动高度嵌入、顶部 `CONFIG` 配置、中德双语、储能增量对比、ETF 机会成本对比、敏感性矩阵、分享链接与 CSV 导出）。原创实现，**不是** finanzfluss/calculators 的派生作品。网页版（GitHub Pages，无需 WordPress）：
 
@@ -85,6 +85,7 @@ WordPress 插件 `caifu-gaiban`，短代码 `[caifu_gaiban]`。重做文章「�
 | 2026-11-28 | Publish the AV-Depot UI on GitHub Pages: <https://dich-pixel.github.io/caifudeguo-calculators/av-depot/> (workflow `.github/workflows/pages.yml`, `pnpm run av:build`). |
 | 2026-11-28 | AV-Depot: Chinese / pure-German language toggle. `?lang=de` or `?lang=zh` wins; otherwise Chinese. No browser storage. Shortcode `[caifudeguo_av_depot]` accepts `lang`. |
 | 2026-12-03 | AV-Depot 0.4.0: version bump recording the language toggle and GitHub Pages deployment. Plugin zip `caifudeguo-av-depot-0.4.0-893bdba.zip`. Calculation core unchanged. |
+| 2026-12-18 | 阳台光伏（Balkonkraftwerk）回本计算器 0.1.1 (`caifudeguo/balkonkraftwerk/`): PRD v1.1 upgrade — new CALC-05 surplus-capture battery model, round-trip battery loss deducted from export (20-col CSV with `battery_loss_kwh`), CALC-21 `C_0 = 0` dip-and-recover payback, CALC-23 `multiple_roots` & `> 1.000 %` IRR guards, unified CALC-40/VAL-21 `W-BATCOST` & capped manual baseline, full VAL-28 range warnings, sensitivity `capped` markers & Euclidean highlight tolerance, updated DIN VDE V 0126-95 / UBA 2025 (0.344 kg/kWh) / MaStR / WEG / Solarspitzengesetz zh/de copy, and UI-08 `?v=` embed snippet. |
 | 2026-12-18 | 阳台光伏（Balkonkraftwerk）回本计算器 0.1.0 (`caifudeguo/balkonkraftwerk/`): single-file static HTML calculator with inline SVG charts, zh/de UI, storage & ETF comparison, sensitivity matrix, CSV export, share link, `postMessage` auto-height, and GitHub Pages deployment (<https://dich-pixel.github.io/caifudeguo-calculators/balkonkraftwerk/>). Original work; upstream `src/` unchanged. |
 
 ---
