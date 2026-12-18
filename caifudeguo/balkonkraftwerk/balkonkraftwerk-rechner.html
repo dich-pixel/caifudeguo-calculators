@@ -1,0 +1,833 @@
+<!doctype html>
+<!--
+  Balkonkraftwerk-Amortisationsrechner v0.1.0 (caifudeguo.de)
+  Copyright (C) 2026 Rich Dr (caifudeguo.de). Licensed under AGPL-3.0-only.
+  Source: https://github.com/dich-pixel/caifudeguo-calculators
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>阳台光伏（Balkonkraftwerk）回本计算器</title>
+<script>
+const CONFIG = {
+  "version": "0.1.0",
+  "default_lang": "zh",
+  "share_base_url": "",
+  "parent_origins": [
+    "https://caifudeguo.de",
+    "https://www.caifudeguo.de"
+  ],
+  "defaults": {
+    "panel_wp": 2000,
+    "inverter_w": 800,
+    "battery_kwh": 0,
+    "total_cost_eur": 700,
+    "subsidy_eur": 0,
+    "battery_cost_eur": null,
+    "yield_mode": "auto",
+    "manual_yield_kwh": null,
+    "region": "central",
+    "orientation": "south",
+    "tilt": 30,
+    "shading": "none",
+    "annual_consumption_kwh": 3000,
+    "usage_profile": "homeoffice",
+    "self_consumption_mode": "auto",
+    "self_consumption_pct": null,
+    "electricity_price_eur": 0.32,
+    "electricity_inflation_pct": 2.0,
+    "feed_in_tariff_eur": 0.0,
+    "horizon_years": 15,
+    "degradation_pct": 0.5,
+    "inverter_replace_year": 10,
+    "inverter_replace_cost_eur": 150,
+    "battery_replace_year": 10,
+    "battery_replace_cost_eur": 400,
+    "battery_efficiency_pct": 85,
+    "compare_etf": false,
+    "etf_return_pct": 6.0,
+    "etf_basiszins_pct": 3.2
+  },
+  "presets": {
+    "P1": {
+      "panel_wp": 900,
+      "inverter_w": 800,
+      "battery_kwh": 0,
+      "total_cost_eur": 400,
+      "tilt": 30,
+      "orientation": "south"
+    },
+    "P2": {
+      "panel_wp": 2000,
+      "inverter_w": 800,
+      "battery_kwh": 0,
+      "total_cost_eur": 700,
+      "tilt": 30,
+      "orientation": "south"
+    },
+    "P3": {
+      "panel_wp": 2000,
+      "inverter_w": 800,
+      "battery_kwh": 2.0,
+      "total_cost_eur": 1350,
+      "tilt": 30,
+      "orientation": "south"
+    },
+    "P4": {
+      "panel_wp": 900,
+      "inverter_w": 800,
+      "battery_kwh": 0,
+      "total_cost_eur": 450,
+      "tilt": 90,
+      "orientation": "south"
+    }
+  },
+  "region_base_yield": {
+    "north": 900,
+    "central": 980,
+    "south": 1080
+  },
+  "orientation_factor": {
+    "south": 1.0,
+    "se_sw": 0.95,
+    "east_west_split": 0.85,
+    "east": 0.8,
+    "west": 0.8
+  },
+  "tilt_factor": {
+    "30": 1.0,
+    "10": 0.93,
+    "90": 0.7
+  },
+  "shading_factor": {
+    "none": 1.0,
+    "light": 0.9,
+    "heavy": 0.75
+  },
+  "clip_knots": [
+    [1.0, 0.0],
+    [1.5, 0.01],
+    [2.0, 0.04],
+    [2.5, 0.08],
+    [4.0, 0.2]
+  ],
+  "clip_orientation_factor": {
+    "south": 1.0,
+    "se_sw": 1.0,
+    "east_west_split": 0.75,
+    "east": 0.9,
+    "west": 0.9
+  },
+  "direct_sc_base": {
+    "homeoffice": 0.7,
+    "commuter": 0.5
+  },
+  "sc_decay_exponent": 0.7,
+  "battery_boost_max": {
+    "homeoffice": 0.25,
+    "commuter": 0.3
+  },
+  "battery_cycles_per_year": 250,
+  "sc_min": 0.15,
+  "sc_max": 0.98,
+  "battery_cost_per_kwh": 325,
+  "battery_addon": {
+    "battery_kwh": 2.0,
+    "cost_eur": 650
+  },
+  "etf_tax": {
+    "abgeltungsteuer": 0.26375,
+    "teilfreistellung": 0.3,
+    "vorabpauschale_factor": 0.7
+  },
+  "sensitivity": {
+    "prices": [0.25, 0.32, 0.4],
+    "self_consumption_pcts": [40, 60, 80, 95]
+  },
+  "co2_kg_per_kwh": 0.363
+};
+</script>
+<style>:root{--bg: #f6f8fa;--surface: #ffffff;--surface-alt: #f0f4f8;--border: #d0d7de;--border-strong: #94a3b8;--text: #1e293b;--text-muted: #475569;--primary: #0f766e;--primary-hover: #0d5e58;--primary-soft: #e6f6f4;--accent: #0284c7;--accent-soft: #e0f2fe;--good: #15803d;--good-bg: #dcfce7;--warn: #b45309;--warn-bg: #fef3c7;--bad: #b91c1c;--bad-bg: #fee2e2;--radius: 10px;--shadow: 0 1px 3px rgba(15, 23, 42, .08);--font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif}*,*:before,*:after{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5;overflow-x:clip}.bkw-app{max-width:1120px;margin:0 auto;padding:16px}.bkw-header{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin-bottom:16px;box-shadow:var(--shadow)}.bkw-header-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.bkw-title{margin:0;font-size:20px;font-weight:700;color:var(--text);line-height:1.3}.bkw-intro{margin:8px 0 0;font-size:13px;color:var(--text-muted)}.bkw-lang-switch{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;flex-shrink:0}.bkw-lang-btn{min-height:34px;padding:6px 12px;border:0;background:var(--surface);color:var(--text);font-size:13px;font-weight:600;cursor:pointer}.bkw-lang-btn[aria-pressed=true]{background:var(--primary);color:#fff}.bkw-presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}.bkw-presets-label{font-size:13px;font-weight:600;color:var(--text-muted);margin-right:4px}.bkw-preset-btn{min-height:34px;padding:6px 12px;border:1px solid var(--border);border-radius:999px;background:var(--surface-alt);color:var(--text);font-size:13px;font-weight:500;cursor:pointer;transition:background .15s,border-color .15s,color .15s}.bkw-preset-btn:hover{border-color:var(--primary);color:var(--primary)}.bkw-preset-btn.active{background:var(--primary);border-color:var(--primary);color:#fff}.bkw-sticky-bar{display:none;position:sticky;top:0;z-index:40;background:var(--primary);color:#fff;padding:8px 14px;font-size:13px;font-weight:600;border-radius:8px;margin-bottom:12px;box-shadow:0 2px 6px #0f172a33}.bkw-main{display:grid;grid-template-columns:minmax(320px,410px) minmax(0,1fr);gap:16px;align-items:start}.bkw-panel,.bkw-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}.bkw-stack{display:flex;flex-direction:column;gap:14px;min-width:0}.bkw-group{border-bottom:1px solid var(--border);padding-bottom:14px;margin-bottom:14px}.bkw-group:last-of-type{border-bottom:0;padding-bottom:0;margin-bottom:0}.bkw-group-title{margin:0 0 10px;font-size:15px;font-weight:700;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:8px}.bkw-field{margin-bottom:12px}.bkw-field:last-child{margin-bottom:0}.bkw-field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bkw-label-row{display:flex;align-items:center;gap:6px;margin-bottom:4px}.bkw-label{font-size:13px;font-weight:600;color:var(--text)}.bkw-info-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;min-width:32px;min-height:32px;padding:0;margin:-5px 0;border:0;border-radius:50%;background:transparent;color:var(--text-muted);cursor:pointer}.bkw-info-btn span{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid var(--border-strong);border-radius:50%;background:var(--surface-alt);font-size:12px;font-weight:700;line-height:1}.bkw-info-btn:hover span,.bkw-info-btn[aria-expanded=true] span{background:var(--primary-soft);border-color:var(--primary);color:var(--primary)}.bkw-tooltip{display:none;margin:4px 0 6px;padding:8px 10px;background:var(--surface-alt);border-left:3px solid var(--primary);border-radius:4px;font-size:12px;color:var(--text)}.bkw-tooltip.open{display:block}.bkw-slider-wrap{display:flex;align-items:center;gap:10px}.bkw-slider-wrap input[type=range]{flex:1;min-width:0;height:32px;accent-color:var(--primary);cursor:pointer}.bkw-input-unit{display:flex;align-items:center;border:1px solid var(--border);border-radius:6px;background:var(--surface);overflow:hidden;min-height:34px}.bkw-input-unit:focus-within{border-color:var(--primary);box-shadow:0 0 0 2px #0f766e26}.bkw-input-unit.invalid{border-color:var(--bad);background:#fff5f5}.bkw-input-unit input{width:100%;min-width:0;min-height:32px;padding:4px 8px;border:0;background:transparent;font-size:14px;color:var(--text);outline:none}.bkw-slider-wrap .bkw-input-unit{width:112px;flex-shrink:0}.bkw-unit{padding:0 8px;font-size:12px;color:var(--text-muted);background:var(--surface-alt);align-self:stretch;display:inline-flex;align-items:center;border-left:1px solid var(--border);white-space:nowrap}select.bkw-select{width:100%;min-height:34px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font-size:13px}.bkw-seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;width:100%}.bkw-seg button{flex:1;min-height:34px;padding:6px 10px;border:0;border-right:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;font-weight:500;cursor:pointer}.bkw-seg button:last-child{border-right:0}.bkw-seg button[aria-pressed=true]{background:var(--primary);color:#fff;font-weight:600}.bkw-hint{margin-top:5px;font-size:12px;color:var(--text-muted)}.bkw-estimate-badge{margin-top:8px;padding:7px 10px;background:var(--primary-soft);color:#115e59;border-radius:6px;font-size:13px;font-weight:600}.bkw-field-err{margin-top:4px;font-size:12px;color:var(--bad);font-weight:500}.bkw-muted-block{opacity:.55}.bkw-check-row{display:flex;align-items:center;gap:8px;min-height:34px;cursor:pointer;font-size:13px;font-weight:600}.bkw-check-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--primary);cursor:pointer}.bkw-details{border:1px solid var(--border);border-radius:8px;background:var(--surface)}.bkw-details summary{list-style:none;min-height:38px;padding:8px 12px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none}.bkw-details summary::-webkit-details-marker{display:none}.bkw-details summary:after{content:"▸";font-size:13px;color:var(--text-muted);transition:transform .15s}.bkw-details[open] summary:after{transform:rotate(90deg)}.bkw-details-body{padding:12px;border-top:1px solid var(--border)}.bkw-btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.bkw-btn{min-height:36px;padding:7px 14px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font-size:13px;font-weight:600;cursor:pointer}.bkw-btn:hover{border-color:var(--primary);color:var(--primary)}.bkw-btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}.bkw-btn-primary:hover{background:var(--primary-hover);color:#fff}.bkw-btn-sm{min-height:32px;padding:4px 10px;font-size:12px}.bkw-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.bkw-kpi{background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:10px 12px;min-width:0}.bkw-kpi.primary{background:var(--primary-soft);border-color:#99f6e4}.bkw-kpi-label{font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:4px}.bkw-kpi-val{font-size:20px;font-weight:700;color:var(--text);margin-top:4px;line-height:1.2;word-break:break-word}.bkw-kpi-sub{font-size:12px;color:var(--text-muted);margin-top:4px}.bkw-summary-line{margin-top:12px;padding:10px 12px;background:var(--surface-alt);border-radius:6px;font-size:14px;font-weight:600;color:var(--text)}.bkw-co2-line{margin-top:8px;font-size:12px;color:var(--text-muted)}.bkw-alert-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}.bkw-alert{padding:8px 10px;border-radius:6px;font-size:13px;border-left:4px solid}.bkw-alert.warn{background:var(--warn-bg);border-color:var(--warn);color:#78350f}.bkw-alert.error{background:var(--bad-bg);border-color:var(--bad);color:#7f1d1d}.bkw-alert.info{background:var(--accent-soft);border-color:var(--accent);color:#0c4a6e}.bkw-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}.bkw-section-title{margin:0;font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}.bkw-tabs{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}.bkw-tab{min-height:32px;padding:5px 12px;border:0;border-right:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;font-weight:500;cursor:pointer}.bkw-tab:last-child{border-right:0}.bkw-tab[aria-selected=true]{background:var(--primary);color:#fff;font-weight:600}.bkw-svg-wrap{width:100%;overflow:hidden}.bkw-svg-wrap svg{width:100%;height:auto;display:block}.bkw-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;font-size:12px;color:var(--text-muted)}.bkw-legend-item{display:inline-flex;align-items:center;gap:6px}.bkw-swatch{width:12px;height:12px;border-radius:2px;display:inline-block}.bkw-comp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.bkw-comp-item{background:var(--surface-alt);border-radius:6px;padding:8px 10px;font-size:13px}.bkw-comp-item .k{font-size:12px;color:var(--text-muted)}.bkw-comp-item .v{font-weight:700;margin-top:2px}.bkw-matrix-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}.bkw-matrix{width:100%;border-collapse:collapse;font-size:13px;text-align:center}.bkw-matrix th,.bkw-matrix td{border:1px solid var(--border);padding:8px 6px}.bkw-matrix th{background:var(--surface-alt);font-weight:600;font-size:12px}.bkw-matrix td.current{outline:2px solid #0f172a;outline-offset:-2px;font-weight:700}.bkw-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-height:420px}.bkw-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}.bkw-table th,.bkw-table td{border-bottom:1px solid var(--border);padding:6px 8px;text-align:right}.bkw-table th{position:sticky;top:0;background:var(--surface-alt);font-weight:600;color:var(--text)}.bkw-table td:first-child,.bkw-table th:first-child{text-align:center}.bkw-pos{color:var(--good);font-weight:600}.bkw-neg{color:var(--bad);font-weight:600}.bkw-policy-list{margin:0 0 10px;padding-left:18px;font-size:13px;color:var(--text)}.bkw-policy-list li{margin-bottom:6px}.bkw-disclaimer{margin:0;font-size:12px;color:var(--text-muted)}.bkw-toast{display:inline-block;margin-left:8px;font-size:12px;font-weight:600;color:var(--good)}.bkw-hidden{display:none!important}@media(max-width:899px){.bkw-main{grid-template-columns:1fr}.bkw-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:767px){.bkw-app{padding:10px}.bkw-header{padding:12px 14px}.bkw-panel,.bkw-card{padding:12px}.bkw-title{font-size:18px}.bkw-field-row,.bkw-comp-grid{grid-template-columns:1fr}.bkw-sticky-bar.visible{display:block}}</style>
+</head>
+<body>
+<div class="bkw-app" id="bkw-root"><div class="bkw-sticky-bar" id="sticky-bar" aria-live="polite"></div><header class="bkw-header"><div class="bkw-header-top"><div><h1 class="bkw-title" data-i18n="page_title"></h1><p class="bkw-intro" data-i18n="intro"></p></div><div class="bkw-lang-switch" role="group" aria-label="Language"><button type="button" class="bkw-lang-btn" id="btn-lang-zh" data-lang="zh" aria-pressed="true">中文</button><button type="button" class="bkw-lang-btn" id="btn-lang-de" data-lang="de" aria-pressed="false">DE</button></div></div><div class="bkw-presets" role="group" aria-label="Presets"><span class="bkw-presets-label" data-i18n="presets_label"></span><button type="button" class="bkw-preset-btn" data-preset="P1" data-i18n="preset_P1"></button><button type="button" class="bkw-preset-btn" data-preset="P2" data-i18n="preset_P2"></button><button type="button" class="bkw-preset-btn" data-preset="P3" data-i18n="preset_P3"></button><button type="button" class="bkw-preset-btn" data-preset="P4" data-i18n="preset_P4"></button></div></header><main class="bkw-main"><section class="bkw-panel" aria-label="Inputs"><!-- Group 1 --><div class="bkw-group"><h2 class="bkw-group-title" data-i18n="g1_title"></h2><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-panel_wp" data-i18n="lbl_panel_wp"></label><button type="button" class="bkw-info-btn" data-tip="tip_panel_wp" aria-expanded="false" aria-label="Info"><span>i</span></button></div><div class="bkw-tooltip" id="tip-tip_panel_wp" data-i18n="tip_panel_wp"></div><div class="bkw-slider-wrap"><input type="range" id="rng-panel_wp" min="400" max="2000" step="10" aria-label="Modulleistung Wp" /><div class="bkw-input-unit" data-wrap="panel_wp"><input type="text" inputmode="decimal" id="in-panel_wp" /><span class="bkw-unit">Wp</span></div></div><div class="bkw-field-err" data-err="panel_wp"></div></div><div class="bkw-field"><div class="bkw-label-row"><span class="bkw-label" data-i18n="lbl_inverter_w"></span><button type="button" class="bkw-info-btn" data-tip="tip_inverter_w" aria-expanded="false" aria-label="Info"><span>i</span></button></div><div class="bkw-tooltip" id="tip-tip_inverter_w" data-i18n="tip_inverter_w"></div><div class="bkw-seg" role="group" aria-label="Inverter W"><button type="button" data-inv="800" aria-pressed="true">800 W</button><button type="button" data-inv="600" aria-pressed="false">600 W</button></div><div class="bkw-field-err" data-err="inverter_w"></div></div><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-battery_kwh" data-i18n="lbl_battery_kwh"></label><button type="button" class="bkw-info-btn" data-tip="tip_battery_kwh" aria-expanded="false" aria-label="Info"><span>i</span></button></div><div class="bkw-tooltip" id="tip-tip_battery_kwh" data-i18n="tip_battery_kwh"></div><div class="bkw-slider-wrap"><input type="range" id="rng-battery_kwh" min="0" max="10" step="0.1" aria-label="Speicher kWh" /><div class="bkw-input-unit" data-wrap="battery_kwh"><input type="text" inputmode="decimal" id="in-battery_kwh" /><span class="bkw-unit">kWh</span></div></div><div class="bkw-field-err" data-err="battery_kwh"></div></div><div class="bkw-field-row"><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-total_cost_eur" data-i18n="lbl_total_cost_eur"></label></div><div class="bkw-input-unit" data-wrap="total_cost_eur"><input type="text" inputmode="decimal" id="in-total_cost_eur" /><span class="bkw-unit">€</span></div><div class="bkw-field-err" data-err="total_cost_eur"></div></div><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-subsidy_eur" data-i18n="lbl_subsidy_eur"></label><button type="button" class="bkw-info-btn" data-tip="tip_subsidy_eur" aria-expanded="false" aria-label="Info"><span>i</span></button></div><div class="bkw-tooltip" id="tip-tip_subsidy_eur" data-i18n="tip_subsidy_eur"></div><div class="bkw-input-unit" data-wrap="subsidy_eur"><input type="text" inputmode="decimal" id="in-subsidy_eur" /><span class="bkw-unit">€</span></div><div class="bkw-field-err" data-err="subsidy_eur"></div></div></div><div class="bkw-field bkw-hidden" id="wrap-battery_cost_eur"><div class="bkw-label-row"><label class="bkw-label" for="in-battery_cost_eur" data-i18n="lbl_battery_cost_eur"></label></div><div class="bkw-input-unit" data-wrap="battery_cost_eur"><input type="text" inputmode="decimal" id="in-battery_cost_eur" /><span class="bkw-unit">€</span></div><div class="bkw-field-err" data-err="battery_cost_eur"></div></div></div><!-- Group 2 --><div class="bkw-group"><h2 class="bkw-group-title" data-i18n="g2_title"></h2><div class="bkw-field"><div class="bkw-label-row"><span class="bkw-label" data-i18n="lbl_yield_mode"></span><button type="button" class="bkw-info-btn" data-tip="tip_yield" aria-expanded="false" aria-label="Info"><span>i</span></button></div><div class="bkw-tooltip" id="tip-tip_yield" data-i18n="tip_yield"></div><div class="bkw-seg" role="group" aria-label="Yield mode"><button type="button" data-ymode="auto" aria-pressed="true" data-i18n="mode_auto"></button><button type="button" data-ymode="manual" aria-pressed="false" data-i18n="mode_manual"></button></div></div><div class="bkw-field bkw-hidden" id="wrap-manual_yield_kwh"><div class="bkw-label-row"><label class="bkw-label" for="in-manual_yield_kwh" data-i18n="lbl_manual_yield_kwh"></label></div><div class="bkw-input-unit" data-wrap="manual_yield_kwh"><input type="text" inputmode="decimal" id="in-manual_yield_kwh" /><span class="bkw-unit">kWh</span></div><div class="bkw-field-err" data-err="manual_yield_kwh"></div></div><div id="wrap-auto-yield-fields"><div class="bkw-field-row"><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-region" data-i18n="lbl_region"></label></div><select class="bkw-select" id="in-region"><option value="north" data-i18n="region_north"></option><option value="central" data-i18n="region_central"></option><option value="south" data-i18n="region_south"></option></select></div><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-orientation" data-i18n="lbl_orientation"></label></div><select class="bkw-select" id="in-orientation"><option value="south" data-i18n="orient_south"></option><option value="se_sw" data-i18n="orient_se_sw"></option><option value="east_west_split" data-i18n="orient_east_west_split"></option><option value="east" data-i18n="orient_east"></option><option value="west" data-i18n="orient_west"></option></select></div></div><div class="bkw-field-row"><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-tilt" data-i18n="lbl_tilt"></label></div><select class="bkw-select" id="in-tilt"><option value="30" data-i18n="tilt_30"></option><option value="90" data-i18n="tilt_90"></option><option value="10" data-i18n="tilt_10"></option></select></div><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-shading" data-i18n="lbl_shading"></label></div><select class="bkw-select" id="in-shading"><option value="none" data-i18n="shade_none"></option><option value="light" data-i18n="shade_light"></option><option value="heavy" data-i18n="shade_heavy"></option></select></div></div><div class="bkw-estimate-badge" id="est-yield-badge"></div></div></div><!-- Group 3 --><div class="bkw-group"><h2 class="bkw-group-title" data-i18n="g3_title"></h2><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-annual_consumption_kwh" data-i18n="lbl_annual_consumption_kwh"></label></div><div class="bkw-input-unit" data-wrap="annual_consumption_kwh"><input type="text" inputmode="decimal" id="in-annual_consumption_kwh" /><span class="bkw-unit">kWh</span></div><div class="bkw-field-err" data-err="annual_consumption_kwh"></div></div><div class="bkw-field"><div class="bkw-label-row"><span class="bkw-label" data-i18n="lbl_usage_profile"></span></div><div class="bkw-seg" role="group" aria-label="Usage profile"><button type="button" data-profile="homeoffice" aria-pressed="true" data-i18n="profile_homeoffice"></button><button type="button" data-profile="commuter" aria-pressed="false" data-i18n="profile_commuter"></button></div></div><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-self_consumption_pct" data-i18n="lbl_self_consumption"></label><button type="button" class="bkw-info-btn" data-tip="tip_sc" aria-expanded="false" aria-label="Info"><span>i</span></button></div><div class="bkw-tooltip" id="tip-tip_sc" data-i18n="tip_sc"></div><div class="bkw-slider-wrap"><input type="range" id="rng-self_consumption_pct" min="0" max="100" step="1" aria-label="Eigenverbrauchsquote %" /><div class="bkw-input-unit" data-wrap="self_consumption_pct"><input type="text" inputmode="decimal" id="in-self_consumption_pct" /><span class="bkw-unit">%</span></div></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;"><span class="bkw-hint" id="sc-mode-label" style="margin:0;"></span><button type="button" class="bkw-btn bkw-btn-sm bkw-hidden" id="btn-restore-auto-sc" data-i18n="btn_restore_auto_sc"></button></div><div class="bkw-field-err" data-err="self_consumption_pct"></div></div><div class="bkw-field-row"><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-electricity_price_eur" data-i18n="lbl_electricity_price_eur"></label></div><div class="bkw-input-unit" data-wrap="electricity_price_eur"><input type="text" inputmode="decimal" id="in-electricity_price_eur" /><span class="bkw-unit">€/kWh</span></div><div class="bkw-field-err" data-err="electricity_price_eur"></div></div><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-electricity_inflation_pct" data-i18n="lbl_electricity_inflation_pct"></label></div><div class="bkw-input-unit" data-wrap="electricity_inflation_pct"><input type="text" inputmode="decimal" id="in-electricity_inflation_pct" /><span class="bkw-unit">%</span></div><div class="bkw-field-err" data-err="electricity_inflation_pct"></div></div></div><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-feed_in_tariff_eur" data-i18n="lbl_feed_in_tariff_eur"></label><button type="button" class="bkw-info-btn" data-tip="tip_feed_in" aria-expanded="false" aria-label="Info"><span>i</span></button></div><div class="bkw-tooltip" id="tip-tip_feed_in" data-i18n="tip_feed_in"></div><div class="bkw-input-unit" data-wrap="feed_in_tariff_eur"><input type="text" inputmode="decimal" id="in-feed_in_tariff_eur" /><span class="bkw-unit">€/kWh</span></div><div class="bkw-field-err" data-err="feed_in_tariff_eur"></div></div></div><!-- Group 4: Advanced --><details class="bkw-details" id="details-advanced"><summary data-i18n="g4_title"></summary><div class="bkw-details-body"><div class="bkw-field-row"><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-horizon_years" data-i18n="lbl_horizon_years"></label></div><div class="bkw-input-unit" data-wrap="horizon_years"><input type="text" inputmode="numeric" id="in-horizon_years" /><span class="bkw-unit" data-i18n="unit_year_short"></span></div><div class="bkw-field-err" data-err="horizon_years"></div></div><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-degradation_pct" data-i18n="lbl_degradation_pct"></label></div><div class="bkw-input-unit" data-wrap="degradation_pct"><input type="text" inputmode="decimal" id="in-degradation_pct" /><span class="bkw-unit">%</span></div><div class="bkw-field-err" data-err="degradation_pct"></div></div></div><div class="bkw-field-row"><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-inverter_replace_year" data-i18n="lbl_inverter_replace_year"></label></div><div class="bkw-input-unit" data-wrap="inverter_replace_year"><input type="text" inputmode="numeric" id="in-inverter_replace_year" /></div><div class="bkw-field-err" data-err="inverter_replace_year"></div></div><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-inverter_replace_cost_eur" data-i18n="lbl_inverter_replace_cost_eur"></label></div><div class="bkw-input-unit" data-wrap="inverter_replace_cost_eur"><input type="text" inputmode="decimal" id="in-inverter_replace_cost_eur" /><span class="bkw-unit">€</span></div><div class="bkw-field-err" data-err="inverter_replace_cost_eur"></div></div></div><div class="bkw-field-row"><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-battery_replace_year" data-i18n="lbl_battery_replace_year"></label></div><div class="bkw-input-unit" data-wrap="battery_replace_year"><input type="text" inputmode="numeric" id="in-battery_replace_year" /></div><div class="bkw-field-err" data-err="battery_replace_year"></div></div><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-battery_replace_cost_eur" data-i18n="lbl_battery_replace_cost_eur"></label></div><div class="bkw-input-unit" data-wrap="battery_replace_cost_eur"><input type="text" inputmode="decimal" id="in-battery_replace_cost_eur" /><span class="bkw-unit">€</span></div><div class="bkw-field-err" data-err="battery_replace_cost_eur"></div></div></div><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-battery_efficiency_pct" data-i18n="lbl_battery_efficiency_pct"></label></div><div class="bkw-input-unit" data-wrap="battery_efficiency_pct"><input type="text" inputmode="decimal" id="in-battery_efficiency_pct" /><span class="bkw-unit">%</span></div><div class="bkw-field-err" data-err="battery_efficiency_pct"></div></div><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-check-row"><input type="checkbox" id="in-compare_etf" /><span data-i18n="lbl_compare_etf"></span></label><button type="button" class="bkw-info-btn" data-tip="tip_etf" aria-expanded="false" aria-label="Info"><span>i</span></button></div><div class="bkw-tooltip" id="tip-tip_etf" data-i18n="tip_etf"></div></div><div class="bkw-field-row bkw-hidden" id="wrap-etf-inputs"><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-etf_return_pct" data-i18n="lbl_etf_return_pct"></label></div><div class="bkw-input-unit" data-wrap="etf_return_pct"><input type="text" inputmode="decimal" id="in-etf_return_pct" /><span class="bkw-unit">%</span></div><div class="bkw-field-err" data-err="etf_return_pct"></div></div><div class="bkw-field"><div class="bkw-label-row"><label class="bkw-label" for="in-etf_basiszins_pct" data-i18n="lbl_etf_basiszins_pct"></label></div><div class="bkw-input-unit" data-wrap="etf_basiszins_pct"><input type="text" inputmode="decimal" id="in-etf_basiszins_pct" /><span class="bkw-unit">%</span></div><div class="bkw-field-err" data-err="etf_basiszins_pct"></div></div></div></div></details><div class="bkw-btn-row"><button type="button" class="bkw-btn" id="btn-reset" data-i18n="btn_reset"></button></div></section><!-- Right: Results --><section class="bkw-stack" aria-label="Results"><div class="bkw-card bkw-hidden" id="error-banner-card"><div class="bkw-alert error" id="error-banner-text"></div></div><div class="bkw-stack" id="results-container"><!-- KPI Summary Card --><div class="bkw-card"><div class="bkw-kpi-grid"><div class="bkw-kpi primary"><div class="bkw-kpi-label"><span data-i18n="kpi_dyn_payback"></span><button type="button" class="bkw-info-btn" data-tip="tip_payback" aria-expanded="false" aria-label="Info"><span>i</span></button></div><div class="bkw-kpi-val" id="kpi-dyn-payback"></div><div class="bkw-kpi-sub" id="kpi-static-payback"></div></div><div class="bkw-kpi"><div class="bkw-kpi-label" data-i18n="kpi_y1_saving"></div><div class="bkw-kpi-val" id="kpi-y1-saving"></div></div><div class="bkw-kpi"><div class="bkw-kpi-label" id="kpi-net-label"></div><div class="bkw-kpi-val" id="kpi-net-profit"></div></div><div class="bkw-kpi"><div class="bkw-kpi-label"><span data-i18n="kpi_irr"></span><button type="button" class="bkw-info-btn" data-tip="tip_irr" aria-expanded="false" aria-label="Info"><span>i</span></button></div><div class="bkw-kpi-val" id="kpi-irr"></div></div></div><div class="bkw-tooltip" id="tip-tip_payback" data-i18n="tip_payback"></div><div class="bkw-tooltip" id="tip-tip_irr" data-i18n="tip_irr"></div><div class="bkw-summary-line" id="summary-line"></div><div class="bkw-alert info bkw-hidden" id="first-payback-note" style="margin-top:8px;"></div><div class="bkw-co2-line" id="co2-line"></div><div class="bkw-alert-list" id="alerts-list"></div></div><!-- Generation Split --><div class="bkw-card"><div class="bkw-section-head"><h2 class="bkw-section-title" data-i18n="sec_split_title"></h2></div><div class="bkw-hint" id="split-subtitle" style="margin:0 0 6px;"></div><div class="bkw-svg-wrap" id="svg-split"></div></div><!-- Main Chart: Cashflow / ETF --><div class="bkw-card"><div class="bkw-section-head"><h2 class="bkw-section-title" data-i18n="sec_charts_title"></h2><div class="bkw-tabs" id="chart-tabs" role="tablist"><button type="button" class="bkw-tab" role="tab" data-chart-tab="cashflow" aria-selected="true" data-i18n="tab_chart_cashflow"></button><button type="button" class="bkw-tab bkw-hidden" role="tab" data-chart-tab="etf" aria-selected="false" data-i18n="tab_chart_etf"></button></div></div><div class="bkw-svg-wrap" id="svg-main-chart"></div><div class="bkw-legend" id="main-chart-legend"></div></div><!-- ETF Summary Card --><div class="bkw-card bkw-hidden" id="etf-summary-card"><div class="bkw-section-head"><h2 class="bkw-section-title" id="etf-card-title"></h2></div><div class="bkw-comp-grid" id="etf-comp-grid"></div><div class="bkw-summary-line" id="etf-summary-line"></div></div><!-- Annual Breakdown Bar Chart --><div class="bkw-card"><div class="bkw-section-head"><h2 class="bkw-section-title" data-i18n="sec_annual_title"></h2></div><div class="bkw-svg-wrap" id="svg-annual-chart"></div><div class="bkw-legend" id="annual-chart-legend"></div></div><!-- Deep Analysis: Storage / Sensitivity Matrix --><div class="bkw-card"><div class="bkw-section-head"><h2 class="bkw-section-title"><span data-i18n="sec_analysis_title"></span><button type="button" class="bkw-info-btn" data-tip="tip_storage" aria-expanded="false" aria-label="Info"><span>i</span></button></h2><div class="bkw-tabs" role="tablist"><button type="button" class="bkw-tab" role="tab" data-analysis-tab="storage" aria-selected="true" data-i18n="tab_storage"></button><button type="button" class="bkw-tab" role="tab" data-analysis-tab="matrix" aria-selected="false" data-i18n="tab_matrix"></button></div></div><div class="bkw-tooltip" id="tip-tip_storage" data-i18n="tip_storage"></div><div id="panel-storage"></div><div id="panel-matrix" class="bkw-hidden"></div></div><!-- Yearly Table --><details class="bkw-details" id="details-table"><summary id="table-summary-title"></summary><div class="bkw-details-body"><div class="bkw-table-wrap" id="yearly-table-wrap"></div></div></details><!-- Actions --><div class="bkw-card"><div class="bkw-btn-row" style="margin-top:0;align-items:center;"><button type="button" class="bkw-btn bkw-btn-primary" id="btn-share" data-i18n="btn_share"></button><button type="button" class="bkw-btn" id="btn-csv" data-i18n="btn_csv"></button><span class="bkw-toast bkw-hidden" id="share-toast" role="status" aria-live="polite"></span></div></div></div></section></main><footer style="margin-top:16px;"><details class="bkw-details" id="details-policy"><summary data-i18n="sec_policy_title"></summary><div class="bkw-details-body"><ul class="bkw-policy-list" id="policy-list"></ul><p class="bkw-disclaimer" data-i18n="disclaimer"></p></div></details></footer></div>
+<script>
+const I18N={zh:{page_title:"阳台光伏（Balkonkraftwerk）回本计算器",intro:"这个计算器估算一套阳台光伏（Balkonkraftwerk）几年能靠省下的电费回本，以及在整个使用期内能净省多少钱。你可以调整设备、安装条件、用电习惯和电价，也可以比较加装储能、或者把同样的钱投入 ETF 的结果。结果取决于你的假设，不是对未来的保证。",presets_label:"快捷预设：",preset_P1:"入门双板（900 Wp）",preset_P2:"满配四板（2.000 Wp）",preset_P3:"满配 + 2 kWh 储能",preset_P4:"租房垂直挂装（900 Wp）",g1_title:"① 设备与投入",g2_title:"② 安装与发电",g3_title:"③ 家庭用电与电价",g4_title:"④ 高级设置（年限 / 衰减 / 换件 / ETF）",lbl_panel_wp:"组件总功率（Modulleistung）",lbl_inverter_w:"逆变器功率（Wechselrichter）",lbl_battery_kwh:"储能容量（Speicher）",lbl_total_cost_eur:"总价（设备 + 支架 + 安装）",lbl_subsidy_eur:"地方补贴（Förderung）",lbl_battery_cost_eur:"其中储能价格（可选）",ph_auto_battery_cost:"留空 = 自动估算（{val} €）",lbl_yield_mode:"发电量方式",mode_auto:"自动估算",mode_manual:"手动填写",lbl_manual_yield_kwh:"首年发电量（Jahresertrag）",lbl_region:"地区（Region）",region_north:"北德",region_central:"中德",region_south:"南德",lbl_orientation:"朝向（Ausrichtung）",orient_south:"正南",orient_se_sw:"东南或西南",orient_east_west_split:"东西双朝向",orient_east:"正东",orient_west:"正西",lbl_tilt:"倾角（Neigung）",tilt_30:"30° 支架",tilt_90:"90° 垂直挂装",tilt_10:"10° 平放",lbl_shading:"遮挡（Verschattung）",shade_none:"无遮挡",shade_light:"轻度遮挡",shade_heavy:"明显遮挡",est_yield_tpl:"估算首年发电量：{kwh} kWh（削峰损失 {clip} %）",lbl_annual_consumption_kwh:"家庭年用电量（Jahresstromverbrauch）",lbl_usage_profile:"白天用电习惯（Anwesenheitsprofil）",profile_homeoffice:"常在家",profile_commuter:"白天上班",lbl_self_consumption:"自用比例（Eigenverbrauchsquote）",sc_auto_badge:"自动推荐",sc_manual_badge:"手动设定",btn_restore_auto_sc:"恢复自动推荐",lbl_electricity_price_eur:"当前电价（Strompreis）",lbl_electricity_inflation_pct:"预计年电价涨幅",lbl_feed_in_tariff_eur:"余电上网收益（Einspeisevergütung）",lbl_horizon_years:"使用年限（Nutzungsdauer）",lbl_degradation_pct:"组件年衰减（Degradation）",lbl_inverter_replace_year:"更换逆变器年份（0 = 不换）",lbl_inverter_replace_cost_eur:"更换逆变器费用",lbl_battery_replace_year:"更换电池年份（0 = 不换）",lbl_battery_replace_cost_eur:"更换电池费用",lbl_battery_efficiency_pct:"储能往返效率",lbl_compare_etf:"与 ETF 投资对比（累积型股票 ETF）",lbl_etf_return_pct:"ETF 年收益率（税前）",lbl_etf_basiszins_pct:"Basiszins（Vorabpauschale）",btn_reset:"恢复默认",btn_share:"复制分享链接",btn_csv:"导出 CSV",toast_copied:"链接已复制",toast_copy_fail:"复制失败，请手动复制地址栏链接",kpi_dyn_payback:"动态回本年限",kpi_static_sub:"静态回本：{val}",kpi_y1_saving:"首年省电费",kpi_net_profit:"{n} 年累计净收益",kpi_irr:"等效年化收益率（IRR）",val_over_horizon:"超过使用年限",val_no_payback:"无法回本",val_na_c0_zero:"不适用（无投入）",val_dash:"—",unit_years:"年",unit_year_short:"年",summary_ok:"约 {payback} 年回本，{n} 年累计净省 {net} €。",summary_over:"在 {n} 年使用期内无法回本（{n} 年累计净收益 {net} €）。",first_payback_note:"首次在第 {first} 年回本，但之后因换件费用再次转为负，第 {sustained} 年起持续回本。",sticky_ok:"回本 {payback} 年 · 首年省 {y1} € · {n} 年净省 {net} €",sticky_over:"超过 {n} 年未回本 · 首年省 {y1} € · 净收益 {net} €",co2_note:"{n} 年共发电 {kwh} kWh，约相当于减少 {co2} kg CO₂ 排放（按 0,363 kg/kWh 估算，仅供参考）。",err_fix_inputs:"请先修正输入错误，修正后将自动重新计算。",sec_split_title:"首年发电去向",split_self:"自用（Eigenverbrauch）",split_export:"余电上网（Einspeisung）",split_total_tpl:"首年总发电：{total} kWh（自用比例 {pct} %，{mode}）",sec_charts_title:"累计现金流与对比曲线",tab_chart_cashflow:"累计净现金流",tab_chart_etf:"ETF 对比曲线",sec_annual_title:"年度收益与换件拆解",legend_cum:"累计净现金流",legend_payback:"持续回本点",legend_replace:"换件年份",legend_etf_a:"方案 A：只投 ETF（税后）",legend_etf_b:"方案 B：阳台光伏 + 收益再投资 ETF（税后）",legend_saving:"自用省电费",legend_feedin:"上网收益",legend_rep:"换件费用",sec_analysis_title:"深度分析",tab_storage:"加储能值不值？",tab_matrix:"敏感性矩阵",storage_mode_installed:"当前模式：已装储能（与同配置无储能对比）",storage_mode_addon:"当前模式：可加装储能（假设加装 {kwh} kWh，+{cost} €）",storage_unavailable:"储能价格高于扣除补贴后的总价，无法拆分出无储能方案。",st_inc_outlay:"储能增量净投入",st_sc_compare:"自用比例对比（无储能 → 有储能）",st_inc_y1:"首年增量收益",st_inc_static:"增量静态回本",st_inc_dyn:"增量动态回本",st_inc_net:"{n} 年增量净收益",st_inc_irr:"储能增量 IRR",st_summary:"加装 {kwh} kWh 储能需多投入 {outlay} €，首年多省 {y1} €，{n} 年内储能本身{can}回本（增量净收益 {net} €）。",st_can_yes:"能",st_can_no:"不能",sec_etf_title:"ETF 机会成本对比（{n} 年期末税后）",etf_plan_a:"方案 A：只投 ETF",etf_plan_b:"方案 B：阳台光伏 + 收益再投资 ETF",etf_diff:"差额（B − A）",etf_summary:"{n} 年后，阳台光伏（省下的钱再投资）税后约 {b} €，只投 ETF 税后约 {a} €，相差 {diff} €。",matrix_metric_payback:"显示：动态回本年限",matrix_metric_net:"显示：寿命期净收益",matrix_corner:"电价  自用比例",matrix_over_tpl:"> {n} 年",matrix_caption:"黑色边框表示与您当前电价和自用比例一致的单元格。",sec_table_title:"逐年明细表（第 0 年至第 {n} 年）",col_year:"年",col_gen:"发电量 (kWh)",col_self:"自用 (kWh)",col_exp:"余电 (kWh)",col_price:"电价 (€/kWh)",col_save:"自用省电 (€)",col_feed:"上网收益 (€)",col_rep:"投入/换件 (€)",col_cf:"净现金流 (€)",col_cum:"累计净值 (€)",col_ea_v:"只投ETF市值",col_ea_b:"只投ETF成本",col_ea_vp:"只投ETF VP",col_ea_l:"只投ETF税后",col_b_v:"光伏再投市值",col_b_b:"光伏再投成本",col_b_vp:"光伏再投VP",col_b_l:"光伏再投税后",col_ediff:"差额 B−A (€)",sec_policy_title:"计算口径、德国政策说明与免责声明",policy_items:["购买太阳能组件、逆变器和储能时，符合条件的可以适用 0 % 增值税（Nullsteuersatz，§12 Abs. 3 UStG）。","按 Solarpaket I，阳台光伏组件总功率最多 2.000 Wp，逆变器输出最多 800 W；只需在 Marktstammdatenregister（MaStR）登记，不再需要单独向电网运营商申报。","租房者安装阳台光伏属于《德国民法典》规定的「优先措施」（privilegierte Maßnahme），房东不能无理由拒绝，但可能对安装方式提出要求。","政策和补贴会变化，请以最新规定为准。"],disclaimer:"本计算器仅供参考，不构成税务、法律或投资建议。计算结果基于你输入的假设和简化模型，实际结果可能不同。",tip_panel_wp:"所有组件的额定功率之和，单位 Wp。按 Solarpaket I 的规定，阳台光伏组件总功率最多 2.000 Wp。",tip_inverter_w:"逆变器把组件产生的直流电转换成家用交流电。阳台光伏的逆变器输出功率最多 800 W。组件功率大于逆变器功率时，正午前后超出的部分会被截掉（削峰），计算器已经考虑了这部分损失。",tip_battery_kwh:"小型储能（Speicher）把白天用不完的电存起来，晚上再用，从而提高自用比例。储能价格如果已经包含在总价里，可以在「其中储能价格」中单独填写，用于计算「加储能值不值」；不填时按每 kWh 325 € 估算。",tip_subsidy_eur:"部分城市或地区对阳台光伏提供补贴（Förderung）。填写补贴金额后，会从总价中扣除。",tip_yield:"自动估算根据地区、朝向、倾角和遮挡计算首年发电量，是一个平均值，实际发电量会因天气和安装位置有所不同。如果你有厂商数据或自己的测量值，可以选择「手动填写」。",tip_sc:"自用比例（Eigenverbrauchsquote）是发电量中被你自己用掉的部分。只有自用的电才能按电价省钱；送入电网的余电通常没有报酬。自动推荐根据发电量、家庭用电量、白天是否在家以及有无储能估算。",tip_feed_in:"阳台光伏的余电通常无偿送入电网，所以默认为 0。如果你的设备登记为可以获得上网补贴（Einspeisevergütung），可以填写相应金额。",tip_payback:"静态回本 = 净投入 ÷ 首年收益。动态回本考虑电价上涨、组件衰减和中途更换设备的费用，是累计节省超过净投入的时间。",tip_irr:"等效年化收益率（IRR）把这套设备看成一项投资，表示它相当于每年获得多少回报，方便与存款或 ETF 比较。",tip_etf:"假设不买阳台光伏，而是把同样的钱（包括以后更换设备的钱）投入累积型股票 ETF。阳台光伏这边，则把每年省下的电费也投入同样的 ETF。两边都按德国资本收益税计算：税率 26,375 %，股票 ETF 30 % 部分免税（Teilfreistellung），每年计算预扣税（Vorabpauschale），不考虑 1.000 € 免税额（Sparerpauschbetrag，假设已在别处用完），期末全部卖出。",tip_storage:"这里比较同样的设备「有储能」和「没有储能」两种情况，看多花在储能上的钱，要多久才能靠多存下来自己用的电收回。整套设备回本快，不代表储能本身也回本快。",err_WP:"组件总功率必须在 400 到 2.000 Wp 之间。",err_INV:"逆变器功率只能是 800 W 或 600 W。",err_BAT:"储能容量必须在 0 到 10 kWh 之间。",err_COST:"总价不能为负数（且不超过 20.000 €）。",err_SUB:"补贴不能为负数（且不超过 20.000 €）。",err_BATCOST:"储能价格不能为负数（且不超过 20.000 €）。",err_YIELD:"请填写首年发电量（大于 0，最多 5.000 kWh）。",err_OPT:"「{field}」的值无效，已忽略该参数并使用默认值。",err_CONS:"家庭年用电量必须在 100 到 50.000 kWh 之间。",err_SC:"自用比例必须在 0 到 100 % 之间。",err_PRICE:"电价必须在 0 到 2 €/kWh 之间。",err_EINFL:"电价涨幅必须在 −10 % 到 15 % 之间。",err_FEED:"上网收益必须在 0 到 1 €/kWh 之间。",err_HORIZON:"使用年限必须是 5 到 25 之间的整数。",err_DEGR:"年衰减必须在 0 到 3 % 之间。",err_REPL_YEAR:"更换年份必须是 0 到 25 之间的整数（0 = 不更换）。",err_REPL_COST:"更换费用不能为负数（且不超过 5.000 €）。",err_EFF:"储能效率必须在 50 % 到 100 % 之间。",err_ETF:"ETF 年收益率必须在 −50 % 到 20 % 之间。",err_BASISZINS:"Basiszins 必须在 0 % 到 10 % 之间。",warn_SUBSIDY:"补贴高于总价，净投入按 0 € 计算。",warn_BATCOST:"储能价格高于扣除补贴后的总价，无法拆分出无储能方案。",warn_BATCOST_IGNORED:"未选择储能，储能价格已忽略。",warn_REPL_AFTER_HORIZON:"更换年份晚于使用年限，使用期内不计更换费用。",warn_PRICE_ZERO:"电价为 0，自用部分不会产生节省。",warn_EXPORT:"首年约有 {x} % 的发电量无偿送入电网。可以看看「加储能值不值」。",warn_SC_CAPPED:"自用比例最高为 {x} %（受家庭用电量和 98 % 上限限制），已按此计算。",warn_PAYBACK_DIP:"累计收益曾回本，但之后因更换费用再次为负，直到使用期末仍未回本。",warn_RANGE:"「{field}」偏离常见水平，请确认。",axis_year:"使用年份",axis_eur:"金额 (€)"},de:{page_title:"Balkonkraftwerk-Amortisationsrechner",intro:"Dieser Rechner schätzt, in wie vielen Jahren sich ein Balkonkraftwerk über die gesparten Stromkosten amortisiert und wie viel Sie über die Nutzungsdauer netto sparen. Sie können Anlage, Standort, Verbrauchsprofil und Strompreis anpassen sowie einen Speicher oder eine alternative ETF-Anlage vergleichen. Alle Ergebnisse basieren auf Ihren Annahmen und sind keine Garantie.",presets_label:"Schnellwahl:",preset_P1:"Einsteiger, 2 Module (900 Wp)",preset_P2:"Vollausbau, 4 Module (2.000 Wp)",preset_P3:"Vollausbau + 2 kWh Speicher",preset_P4:"Senkrecht am Geländer (900 Wp)",g1_title:"1. Anlage & Kosten",g2_title:"2. Standort & Ertrag",g3_title:"3. Verbrauch & Strompreis",g4_title:"4. Erweiterte Einstellungen (Laufzeit / Tausch / ETF)",lbl_panel_wp:"Modulleistung gesamt",lbl_inverter_w:"Wechselrichterleistung",lbl_battery_kwh:"Speicherkapazität",lbl_total_cost_eur:"Gesamtpreis (Anlage + Montage)",lbl_subsidy_eur:"Förderung",lbl_battery_cost_eur:"davon Speicherpreis (optional)",ph_auto_battery_cost:"Leer = Schätzung ({val} €)",lbl_yield_mode:"Ertragsermittlung",mode_auto:"Automatisch",mode_manual:"Manuell",lbl_manual_yield_kwh:"Jahresertrag im 1. Jahr",lbl_region:"Region",region_north:"Norddeutschland",region_central:"Mitteldeutschland",region_south:"Süddeutschland",lbl_orientation:"Ausrichtung",orient_south:"Süd",orient_se_sw:"Südost / Südwest",orient_east_west_split:"Ost-West aufgeteilt",orient_east:"Ost",orient_west:"West",lbl_tilt:"Neigung",tilt_30:"30° aufgeständert",tilt_90:"90° senkrecht (Geländer)",tilt_10:"10° flach",lbl_shading:"Verschattung",shade_none:"Keine",shade_light:"Leicht",shade_heavy:"Stark",est_yield_tpl:"Geschätzter Ertrag Jahr 1: {kwh} kWh (Clipping-Verlust {clip} %)",lbl_annual_consumption_kwh:"Jahresstromverbrauch",lbl_usage_profile:"Anwesenheitsprofil",profile_homeoffice:"Meist zu Hause",profile_commuter:"Tagsüber außer Haus",lbl_self_consumption:"Eigenverbrauchsquote",sc_auto_badge:"Empfehlung",sc_manual_badge:"Manuell",btn_restore_auto_sc:"Empfehlung wiederherstellen",lbl_electricity_price_eur:"Aktueller Strompreis",lbl_electricity_inflation_pct:"Strompreissteigerung",lbl_feed_in_tariff_eur:"Einspeisevergütung",lbl_horizon_years:"Nutzungsdauer",lbl_degradation_pct:"Degradation pro Jahr",lbl_inverter_replace_year:"Wechselrichtertausch im Jahr (0 = nein)",lbl_inverter_replace_cost_eur:"Kosten Wechselrichtertausch",lbl_battery_replace_year:"Speichertausch im Jahr (0 = nein)",lbl_battery_replace_cost_eur:"Kosten Speichertausch",lbl_battery_efficiency_pct:"Speicherwirkungsgrad",lbl_compare_etf:"Vergleich mit ETF-Anlage (thesaurierender Aktien-ETF)",lbl_etf_return_pct:"ETF-Rendite vor Steuern",lbl_etf_basiszins_pct:"Basiszins (Vorabpauschale)",btn_reset:"Zurücksetzen",btn_share:"Link kopieren",btn_csv:"CSV exportieren",toast_copied:"Link kopiert",toast_copy_fail:"Kopieren fehlgeschlagen – bitte URL manuell kopieren",kpi_dyn_payback:"Dynamische Amortisation",kpi_static_sub:"Statisch: {val}",kpi_y1_saving:"Ersparnis Jahr 1",kpi_net_profit:"Netto-Gewinn ({n} Jahre)",kpi_irr:"Effektive Rendite (IRR)",val_over_horizon:"Über Nutzungsdauer",val_no_payback:"Keine Amortisation",val_na_c0_zero:"Entfällt (0 € Einsatz)",val_dash:"—",unit_years:"Jahre",unit_year_short:"J.",summary_ok:"Amortisation in ca. {payback} Jahren, nach {n} Jahren netto {net} € gespart.",summary_over:"Innerhalb von {n} Jahren nicht amortisiert (Netto-Ergebnis {net} €).",first_payback_note:"Erste Amortisation im Jahr {first}, danach durch Ersatzkosten erneut negativ; dauerhaft amortisiert ab Jahr {sustained}.",sticky_ok:"Amortisation {payback} J. · Jahr 1: {y1} € · {n} J. netto: {net} €",sticky_over:"> {n} J. · Jahr 1: {y1} € · Netto: {net} €",co2_note:"Gesamtertrag in {n} Jahren: {kwh} kWh – entspricht ca. {co2} kg vermiedenen CO₂-Emissionen (Faktor 0,363 kg/kWh, Richtwert).",err_fix_inputs:"Bitte korrigieren Sie zuerst die markierten Eingaben.",sec_split_title:"Stromverwendung im 1. Jahr",split_self:"Eigenverbrauch",split_export:"Einspeisung",split_total_tpl:"Ertrag Jahr 1: {total} kWh (Eigenverbrauchsquote {pct} %, {mode})",sec_charts_title:"Verlauf & Vergleich",tab_chart_cashflow:"Kumulierter Cashflow",tab_chart_etf:"ETF-Vergleich",sec_annual_title:"Jährliche Erträge & Ersatzkosten",legend_cum:"Kumulierter Netto-Cashflow",legend_payback:"Dauerhafte Amortisation",legend_replace:"Ersatzinvestition",legend_etf_a:"Plan A: Nur ETF (nach Steuern)",legend_etf_b:"Plan B: Balkonkraftwerk + Reinvestition in ETF",legend_saving:"Stromersparnis",legend_feedin:"Einspeisevergütung",legend_rep:"Ersatzkosten",sec_analysis_title:"Detailanalyse",tab_storage:"Lohnt sich ein Speicher?",tab_matrix:"Sensitivitätsmatrix",storage_mode_installed:"Modus: Speicher enthalten (Vergleich gegen Anlage ohne Speicher)",storage_mode_addon:"Modus: Speicher nachrüsten (Annahme: +{kwh} kWh für +{cost} €)",storage_unavailable:"Speicherpreis übersteigt den Gesamtpreis nach Förderung; Vergleich ohne Speicher nicht möglich.",st_inc_outlay:"Zusätzliche Netto-Investition",st_sc_compare:"Eigenverbrauchsquote (ohne → mit Speicher)",st_inc_y1:"Mehrertrag im 1. Jahr",st_inc_static:"Statische Amortisation (Speicher)",st_inc_dyn:"Dynamische Amortisation (Speicher)",st_inc_net:"Zusätzlicher Netto-Gewinn ({n} J.)",st_inc_irr:"Zusatz-IRR (Speicher)",st_summary:"Ein {kwh} kWh Speicher kostet {outlay} € extra, bringt im 1. Jahr {y1} € mehr und amortisiert sich in {n} Jahren {can} (Zusatz-Netto: {net} €).",st_can_yes:"selbst",st_can_no:"nicht",sec_etf_title:"ETF-Opportunitätskosten ({n} Jahre, nach Steuern)",etf_plan_a:"Plan A: Nur ETF",etf_plan_b:"Plan B: Balkonkraftwerk + Reinvestition",etf_diff:"Differenz (B − A)",etf_summary:"Nach {n} Jahren: Balkonkraftwerk (Ersparnis reinvestiert) ca. {b} € nach Steuern, nur ETF ca. {a} € – Differenz {diff} €.",matrix_metric_payback:"Anzeige: Dynamische Amortisation",matrix_metric_net:"Anzeige: Netto-Gewinn",matrix_corner:"Strompreis  Eigenverbrauch",matrix_over_tpl:"> {n} J.",matrix_caption:"Schwarzer Rahmen markiert die Kombination Ihrer aktuellen Eingaben.",sec_table_title:"Jahrestabelle (Jahr 0 bis {n})",col_year:"Jahr",col_gen:"Ertrag (kWh)",col_self:"Eigenverbr. (kWh)",col_exp:"Einspeis. (kWh)",col_price:"Strompreis (€/kWh)",col_save:"Ersparnis (€)",col_feed:"Vergütung (€)",col_rep:"Kosten/Tausch (€)",col_cf:"Cashflow (€)",col_cum:"Kumuliert (€)",col_ea_v:"ETF A Wert",col_ea_b:"ETF A Basis",col_ea_vp:"ETF A VP",col_ea_l:"ETF A Netto",col_b_v:"BKW+ETF Wert",col_b_b:"BKW+ETF Basis",col_b_vp:"BKW+ETF VP",col_b_l:"BKW+ETF Netto",col_ediff:"Diff. B−A (€)",sec_policy_title:"Hinweise, Regelungen in Deutschland & Haftungsausschluss",policy_items:["Beim Kauf von Solarmodulen, Wechselrichtern und Speichern gilt unter den gesetzlichen Voraussetzungen der Nullsteuersatz von 0 % MwSt (§ 12 Abs. 3 UStG).","Nach dem Solarpaket I sind für Steckersolargeräte bis zu 2.000 Wp Modulleistung und 800 W Wechselrichterleistung zulässig; es genügt die Registrierung im Marktstammdatenregister (MaStR).","Für Mieter zählt ein Balkonkraftwerk nach dem BGB zu den privilegierten Maßnahmen: Vermieter dürfen es nicht ohne triftigen Grund verweigern, können aber Vorgaben zur Montage machen.","Förderungen und Gesetze können sich ändern – bitte prüfen Sie stets den aktuellen Stand."],disclaimer:"Dieser Rechner dient ausschließlich zur unverbindlichen Orientierung und ersetzt keine Steuer-, Rechts- oder Anlageberatung. Die tatsächlichen Ergebnisse können von den Modellannahmen abweichen.",tip_panel_wp:"Summe der Nennleistung aller Module in Wp. Laut Solarpaket I liegt die Obergrenze für Balkonkraftwerke bei 2.000 Wp.",tip_inverter_w:"Der Wechselrichter wandelt Gleichstrom in Haushalts-Wechselstrom um (Obergrenze 800 W). Übersteigt die Modulleistung die Wechselrichterleistung, werden Spitzen mittags abgeregelt (Clipping) – dies ist bereits berücksichtigt.",tip_battery_kwh:"Ein Speicher puffert überschüssigen Tagesstrom für den Abend und erhöht so den Eigenverbrauch. Ist der Speicher im Gesamtpreis enthalten, können Sie seinen Preis separat angeben (leer = Schätzung mit 325 €/kWh).",tip_subsidy_eur:"Einige Städte und Bundesländer fördern Balkonkraftwerke. Der Förderbetrag wird direkt vom Gesamtpreis abgezogen.",tip_yield:"Die automatische Schätzung berücksichtigt Region, Ausrichtung, Neigung und Verschattung als langjährigen Durchschnitt. Liegen eigene Mess- oder Herstellerwerte vor, wählen Sie „Manuell“.",tip_sc:"Die Eigenverbrauchsquote zeigt, welcher Anteil des erzeugten Stroms selbst genutzt wird. Nur selbst genutzter Strom spart den Strompreis; eingespeister Strom wird meist nicht vergütet.",tip_feed_in:"Überschüssiger Strom aus Balkonkraftwerken wird in der Regel unentgeltlich eingespeist (Standard 0 €). Falls Sie eine Einspeisevergütung erhalten, tragen Sie den Betrag hier ein.",tip_payback:"Statische Amortisation = Netto-Investition ÷ Ertrag Jahr 1. Die dynamische Amortisation berücksichtigt Strompreissteigerung, Degradation und Ersatzkosten.",tip_irr:"Der interne Zinsfuß (IRR) zeigt die effektive jährliche Verzinsung der Investition zum Vergleich mit Tagesgeld oder ETFs.",tip_etf:"Vergleich nach dem Prinzip gleicher Ausgaben: Plan A investiert Anfangskosten und spätere Ersatzkosten in einen thesaurierenden Aktien-ETF. Plan B investiert die jährlichen Stromersparnisse in denselben ETF. Besteuerung: 26,375 % Abgeltungsteuer, 30 % Teilfreistellung, jährliche Vorabpauschale, ohne Sparerpauschbetrag, Verkauf am Laufzeitende.",tip_storage:"Vergleicht dieselbe Anlage mit und ohne Speicher, um zu prüfen, ob sich allein die Mehrkosten für den Speicher über den zusätzlichen Eigenverbrauch rentieren.",err_WP:"Modulleistung muss zwischen 400 und 2.000 Wp liegen.",err_INV:"Wechselrichterleistung darf nur 800 W oder 600 W sein.",err_BAT:"Speicherkapazität muss zwischen 0 und 10 kWh liegen.",err_COST:"Gesamtpreis darf nicht negativ sein (max. 20.000 €).",err_SUB:"Förderung darf nicht negativ sein (max. 20.000 €).",err_BATCOST:"Speicherpreis darf nicht negativ sein (max. 20.000 €).",err_YIELD:"Bitte Jahresertrag im 1. Jahr angeben (> 0 bis 5.000 kWh).",err_OPT:"Ungültiger Wert für „{field}“ wurde ignoriert (Standardwert aktiv).",err_CONS:"Jahresstromverbrauch muss zwischen 100 und 50.000 kWh liegen.",err_SC:"Eigenverbrauchsquote muss zwischen 0 und 100 % liegen.",err_PRICE:"Strompreis muss zwischen 0 und 2 €/kWh liegen.",err_EINFL:"Strompreissteigerung muss zwischen −10 % und 15 % liegen.",err_FEED:"Einspeisevergütung muss zwischen 0 und 1 €/kWh liegen.",err_HORIZON:"Nutzungsdauer muss eine ganze Zahl zwischen 5 und 25 sein.",err_DEGR:"Degradation muss zwischen 0 und 3 % liegen.",err_REPL_YEAR:"Tauschjahr muss eine ganze Zahl zwischen 0 und 25 sein (0 = kein Tausch).",err_REPL_COST:"Tauschkosten dürfen nicht negativ sein (max. 5.000 €).",err_EFF:"Speicherwirkungsgrad muss zwischen 50 % und 100 % liegen.",err_ETF:"ETF-Rendite muss zwischen −50 % und 20 % liegen.",err_BASISZINS:"Basiszins muss zwischen 0 % und 10 % liegen.",warn_SUBSIDY:"Förderung übersteigt den Gesamtpreis; Netto-Investition wird mit 0 € angesetzt.",warn_BATCOST:"Speicherpreis übersteigt den Gesamtpreis nach Förderung; Vergleich ohne Speicher nicht möglich.",warn_BATCOST_IGNORED:"Kein Speicher gewählt – angegebener Speicherpreis wurde ignoriert.",warn_REPL_AFTER_HORIZON:"Tauschjahr liegt nach der Nutzungsdauer; Ersatzkosten fallen nicht an.",warn_PRICE_ZERO:"Strompreis ist 0 € – Eigenverbrauch erzeugt keine Ersparnis.",warn_EXPORT:"Im 1. Jahr werden ca. {x} % des Stroms unentgeltlich eingespeist. Prüfen Sie „Lohnt sich ein Speicher?“.",warn_SC_CAPPED:"Eigenverbrauchsquote wurde auf {x} % begrenzt (Verbrauch / 98 %-Limit).",warn_PAYBACK_DIP:"Anlage war zwischenzeitlich amortisiert, fiel durch Ersatzkosten jedoch wieder ins Minus und bleibt bis Laufzeitende negativ.",warn_RANGE:"Wert für „{field}“ liegt außerhalb üblicher Bereiche – bitte prüfen.",axis_year:"Jahr",axis_eur:"Betrag (€)"}};
+// Pure Calculation Core (UI-05 / NF-04: CALC-00 .. CALC-61)
+const EPS = 1e-9;
+const ALLOWED_ENUMS = {
+region: ["north", "central", "south"],
+orientation: ["south", "se_sw", "east_west_split", "east", "west"],
+tilt: [30, 90, 10],
+shading: ["none", "light", "heavy"],
+usage_profile: ["homeoffice", "commuter"],
+yield_mode: ["auto", "manual"],
+self_consumption_mode: ["auto", "manual"]
+};
+const INPUT_KEYS = [
+"panel_wp", "inverter_w", "battery_kwh", "total_cost_eur", "subsidy_eur",
+"battery_cost_eur", "yield_mode", "manual_yield_kwh", "region", "orientation",
+"tilt", "shading", "annual_consumption_kwh", "usage_profile",
+"self_consumption_mode", "self_consumption_pct", "electricity_price_eur",
+"electricity_inflation_pct", "feed_in_tariff_eur", "horizon_years",
+"degradation_pct", "inverter_replace_year", "inverter_replace_cost_eur",
+"battery_replace_year", "battery_replace_cost_eur", "battery_efficiency_pct",
+"compare_etf", "etf_return_pct", "etf_basiszins_pct"
+];
+function parseLocaleNumber(raw) {
+if (raw === null || raw === undefined) return null;
+if (typeof raw === "number") return Number.isFinite(raw) ? raw : NaN;
+const s = String(raw).trim().replace(/\s+/g, "");
+if (s === "") return null;
+let norm = s;
+if (s.includes(",") && s.includes(".")) {
+norm = s.lastIndexOf(",") > s.lastIndexOf(".")
+? s.replace(/\./g, "").replace(",", ".")
+: s.replace(/,/g, "");
+} else if (s.includes(",")) {
+norm = s.replace(",", ".");
+}
+const n = Number(norm);
+return Number.isFinite(n) ? n : NaN;
+}
+function formatDe(value, decimals) {
+if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+const d = typeof decimals === "number" ? decimals : 2;
+const v = Math.abs(value) < EPS ? 0 : value;
+const fixed = v.toFixed(d);
+const parts = fixed.split(".");
+const neg = parts[0].startsWith("-");
+const intDigits = neg ? parts[0].slice(1) : parts[0];
+const grouped = intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const sign = neg ? "−" : "";
+return d > 0 ? sign + grouped + "," + parts[1] : sign + grouped;
+}
+function formatCsvNum(value, decimals) {
+const v = Math.abs(value) < EPS ? 0 : value;
+return v.toFixed(decimals).replace(".", ",");
+}
+// CALC-03: Clipping base curve (piecewise linear over K-05)
+function clipBase(r, config) {
+const knots = config.clip_knots;
+if (r <= knots[0][0]) return knots[0][1];
+for (let i = 0; i < knots.length - 1; i++) {
+const x0 = knots[i][0], y0 = knots[i][1];
+const x1 = knots[i + 1][0], y1 = knots[i + 1][1];
+if (r <= x1) {
+return y0 + ((y1 - y0) * (r - x0)) / (x1 - x0);
+}
+}
+return knots[knots.length - 1][1];
+}
+// CALC-05: Recommended self-consumption ratio
+function autoSelfConsumption(G, C, profile, batteryKwh, eff, config) {
+if (G <= EPS) return 0;
+const qDirect = config.direct_sc_base[profile] * Math.min(1, Math.pow(C / G, config.sc_decay_exponent));
+const b = config.battery_boost_max[profile] * Math.min(1, (batteryKwh * config.battery_cycles_per_year * eff) / G);
+let q = qDirect * (1 + b);
+q = Math.max(q, config.sc_min);
+q = Math.min(q, config.sc_max, C / G);
+return q;
+}
+// CALC-20: Static payback
+function computeStaticPayback(C0, benefit1) {
+if (C0 <= EPS) return 0;
+if (benefit1 <= EPS) return null;
+return C0 / benefit1;
+}
+// CALC-21: Dynamic payback (first and sustained)
+function computePayback(cum) {
+const N = cum.length - 1;
+if (cum[0] >= -EPS) {
+let minCum = cum[0];
+for (let t = 1; t <= N; t++) {
+if (cum[t] < minCum) minCum = cum[t];
+}
+return { first: 0, sustained: minCum >= -EPS ? 0 : null };
+}
+let first = null;
+for (let t = 1; t <= N; t++) {
+if (cum[t - 1] < -EPS && cum[t] >= -EPS) {
+first = (t - 1) + (-cum[t - 1]) / (cum[t] - cum[t - 1]);
+break;
+}
+}
+if (cum[N] < -EPS) {
+return { first: first, sustained: null };
+}
+let lastNeg = 0;
+for (let t = 0; t <= N; t++) {
+if (cum[t] < -EPS) lastNeg = t;
+}
+const tCross = lastNeg + 1;
+const sustained = (tCross - 1) + (-cum[tCross - 1]) / (cum[tCross] - cum[tCross - 1]);
+return { first: first, sustained: sustained };
+}
+// CALC-23: IRR via grid scan [-0.99, 10] step 0.001 + bisection
+function computeIRR(cf) {
+const C0 = -cf[0];
+let sumRest = 0;
+for (let t = 1; t < cf.length; t++) sumRest += cf[t];
+if (C0 <= EPS) {
+if (sumRest > EPS) return { value: null, status: "undefined_c0_zero" };
+return { value: null, status: "no_sign_change" };
+}
+let hasPos = false, hasNeg = false;
+for (let t = 0; t < cf.length; t++) {
+if (cf[t] > EPS) hasPos = true;
+if (cf[t] < -EPS) hasNeg = true;
+}
+if (!hasPos || !hasNeg) {
+return { value: null, status: "no_sign_change" };
+}
+function npv(r) {
+let s = 0;
+const base = 1 + r;
+let denom = 1;
+for (let t = 0; t < cf.length; t++) {
+s += cf[t] / denom;
+denom *= base;
+}
+return s;
+}
+const roots = [];
+const steps = 10990; // -0.99 to 10.00 step 0.001
+let prevR = -0.99;
+let prevV = npv(prevR);
+if (Math.abs(prevV) < 1e-12) roots.push(prevR);
+for (let i = 1; i <= steps; i++) {
+const r = -0.99 + i * 0.001;
+const v = npv(r);
+if (Math.abs(v) < 1e-12) {
+roots.push(r);
+} else if ((prevV < 0 && v > 0) || (prevV > 0 && v < 0)) {
+let lo = prevR, hi = r, fLo = prevV;
+for (let it = 0; it < 200; it++) {
+const mid = 0.5 * (lo + hi);
+const fMid = npv(mid);
+if (Math.abs(fMid) < 1e-12 || (hi - lo) < 1e-12) {
+lo = hi = mid;
+break;
+}
+if ((fLo < 0 && fMid < 0) || (fLo > 0 && fMid > 0)) {
+lo = mid;
+fLo = fMid;
+} else {
+hi = mid;
+}
+}
+roots.push(0.5 * (lo + hi));
+}
+prevR = r;
+prevV = v;
+}
+if (roots.length === 0) {
+return { value: null, status: "out_of_range" };
+}
+const posRoots = roots.filter(function (x) { return x > 0; });
+if (posRoots.length > 0) {
+return { value: Math.max.apply(null, posRoots), status: "ok" };
+}
+return { value: Math.max.apply(null, roots), status: "ok" };
+}
+// CALC-31: Single ETF account step
+function stepEtfAccount(state, depositEnd, rEtf, basiszins, taxCfg) {
+const vStart = state.V;
+let V = vStart * (1 + rEtf);
+let B = state.B;
+const vp = Math.max(0, Math.min(vStart * basiszins * taxCfg.vorabpauschale_factor, V - vStart));
+const taxVp = taxCfg.abgeltungsteuer * vp * (1 - taxCfg.teilfreistellung);
+B += vp;
+V -= taxVp;
+if (depositEnd !== 0) {
+V += depositEnd;
+B += depositEnd;
+}
+const latentTax = taxCfg.abgeltungsteuer * Math.max(0, (V - B) * (1 - taxCfg.teilfreistellung));
+const liq = V - latentTax;
+return { V: V, B: B, vp: vp, taxVp: taxVp, latentTax: latentTax, liq: liq };
+}
+function validateInputs(inp, config) {
+const errors = [];
+function addErr(code, field, params) {
+errors.push({ code: code, field: field, params: params || {} });
+}
+if (!Number.isFinite(inp.panel_wp) || inp.panel_wp < 400 || inp.panel_wp > 2000) {
+addErr("E-WP", "panel_wp");
+}
+if (inp.inverter_w !== 800 && inp.inverter_w !== 600) {
+addErr("E-INV", "inverter_w");
+}
+if (!Number.isFinite(inp.battery_kwh) || inp.battery_kwh < 0 || inp.battery_kwh > 10) {
+addErr("E-BAT", "battery_kwh");
+}
+if (!Number.isFinite(inp.total_cost_eur) || inp.total_cost_eur < 0 || inp.total_cost_eur > 20000) {
+addErr("E-COST", "total_cost_eur");
+}
+if (!Number.isFinite(inp.subsidy_eur) || inp.subsidy_eur < 0 || inp.subsidy_eur > 20000) {
+addErr("E-SUB", "subsidy_eur");
+}
+if (inp.battery_cost_eur !== null && inp.battery_cost_eur !== undefined && inp.battery_cost_eur !== "") {
+if (!Number.isFinite(inp.battery_cost_eur) || inp.battery_cost_eur < 0 || inp.battery_cost_eur > 20000) {
+addErr("E-BATCOST", "battery_cost_eur");
+}
+}
+if (ALLOWED_ENUMS.yield_mode.indexOf(inp.yield_mode) < 0) {
+addErr("E-YMODE", "yield_mode");
+}
+if (inp.yield_mode === "manual") {
+if (inp.manual_yield_kwh === null || !Number.isFinite(inp.manual_yield_kwh) || inp.manual_yield_kwh <= 0 || inp.manual_yield_kwh > 5000) {
+addErr("E-YIELD", "manual_yield_kwh");
+}
+}
+if (ALLOWED_ENUMS.region.indexOf(inp.region) < 0) addErr("E-REGION", "region");
+if (ALLOWED_ENUMS.orientation.indexOf(inp.orientation) < 0) addErr("E-ORIENT", "orientation");
+if (ALLOWED_ENUMS.tilt.indexOf(Number(inp.tilt)) < 0) addErr("E-TILT", "tilt");
+if (ALLOWED_ENUMS.shading.indexOf(inp.shading) < 0) addErr("E-SHADE", "shading");
+if (!Number.isFinite(inp.annual_consumption_kwh) || inp.annual_consumption_kwh < 100 || inp.annual_consumption_kwh > 50000) {
+addErr("E-CONS", "annual_consumption_kwh");
+}
+if (ALLOWED_ENUMS.usage_profile.indexOf(inp.usage_profile) < 0) addErr("E-PROFILE", "usage_profile");
+if (ALLOWED_ENUMS.self_consumption_mode.indexOf(inp.self_consumption_mode) < 0) addErr("E-SCMODE", "self_consumption_mode");
+if (inp.self_consumption_mode === "manual") {
+if (inp.self_consumption_pct === null || !Number.isFinite(inp.self_consumption_pct) || inp.self_consumption_pct < 0 || inp.self_consumption_pct > 100) {
+addErr("E-SC", "self_consumption_pct");
+}
+}
+if (!Number.isFinite(inp.electricity_price_eur) || inp.electricity_price_eur < 0 || inp.electricity_price_eur > 2) {
+addErr("E-PRICE", "electricity_price_eur");
+}
+if (!Number.isFinite(inp.electricity_inflation_pct) || inp.electricity_inflation_pct < -10 || inp.electricity_inflation_pct > 15) {
+addErr("E-EINFL", "electricity_inflation_pct");
+}
+if (!Number.isFinite(inp.feed_in_tariff_eur) || inp.feed_in_tariff_eur < 0 || inp.feed_in_tariff_eur > 1) {
+addErr("E-FEED", "feed_in_tariff_eur");
+}
+if (!Number.isInteger(inp.horizon_years) || inp.horizon_years < 5 || inp.horizon_years > 25) {
+addErr("E-HORIZON", "horizon_years");
+}
+if (!Number.isFinite(inp.degradation_pct) || inp.degradation_pct < 0 || inp.degradation_pct > 3) {
+addErr("E-DEGR", "degradation_pct");
+}
+if (!Number.isInteger(inp.inverter_replace_year) || inp.inverter_replace_year < 0 || inp.inverter_replace_year > 25) {
+addErr("E-REPL-YEAR", "inverter_replace_year");
+}
+if (!Number.isFinite(inp.inverter_replace_cost_eur) || inp.inverter_replace_cost_eur < 0 || inp.inverter_replace_cost_eur > 5000) {
+addErr("E-REPL-COST", "inverter_replace_cost_eur");
+}
+if (!Number.isInteger(inp.battery_replace_year) || inp.battery_replace_year < 0 || inp.battery_replace_year > 25) {
+addErr("E-REPL-YEAR", "battery_replace_year");
+}
+if (!Number.isFinite(inp.battery_replace_cost_eur) || inp.battery_replace_cost_eur < 0 || inp.battery_replace_cost_eur > 5000) {
+addErr("E-REPL-COST", "battery_replace_cost_eur");
+}
+if (!Number.isFinite(inp.battery_efficiency_pct) || inp.battery_efficiency_pct < 50 || inp.battery_efficiency_pct > 100) {
+addErr("E-EFF", "battery_efficiency_pct");
+}
+if (!Number.isFinite(inp.etf_return_pct) || inp.etf_return_pct < -50 || inp.etf_return_pct > 20) {
+addErr("E-ETF", "etf_return_pct");
+}
+if (!Number.isFinite(inp.etf_basiszins_pct) || inp.etf_basiszins_pct < 0 || inp.etf_basiszins_pct > 10) {
+addErr("E-BASISZINS", "etf_basiszins_pct");
+}
+return errors;
+}
+// Single-scenario core runner (CALC-01 .. CALC-32, CALC-60 .. CALC-61)
+function runSingleScenario(inp, config, overrideQ) {
+// CALC-01: Net outlay C_0
+const C0 = Math.max(0, inp.total_cost_eur - inp.subsidy_eur);
+// CALC-02, CALC-03, CALC-04: First-year generation G
+const eUnclipped = (inp.panel_wp / 1000)
+* config.region_base_yield[inp.region]
+* config.orientation_factor[inp.orientation]
+* config.tilt_factor[String(inp.tilt)]
+* config.shading_factor[inp.shading];
+const dcAcRatio = inp.panel_wp / inp.inverter_w;
+const clipLoss = clipBase(dcAcRatio, config) * config.clip_orientation_factor[inp.orientation];
+const G = inp.yield_mode === "manual"
+? inp.manual_yield_kwh
+: eUnclipped * (1 - clipLoss);
+// CALC-05, CALC-06, CALC-07: Self-consumption ratio q
+const C = inp.annual_consumption_kwh;
+const eff = inp.battery_efficiency_pct / 100;
+const autoQ = autoSelfConsumption(G, C, inp.usage_profile, inp.battery_kwh, eff, config);
+let q = autoQ;
+let scCapped = false;
+if (typeof overrideQ === "number") {
+q = Math.min(overrideQ, config.sc_max, C / G);
+} else if (inp.self_consumption_mode === "manual") {
+const rawQ = inp.self_consumption_pct / 100;
+q = Math.min(rawQ, config.sc_max, C / G);
+if (q < rawQ - EPS) scCapped = true;
+}
+// CALC-10, CALC-11, CALC-30, CALC-31, CALC-32: Yearly cashflows & ETF accounts
+const N = inp.horizon_years;
+const d = inp.degradation_pct / 100;
+const g = inp.electricity_inflation_pct / 100;
+const rEtf = inp.etf_return_pct / 100;
+const basiszins = inp.etf_basiszins_pct / 100;
+const taxCfg = config.etf_tax;
+const yearly = [];
+const cumArr = [-C0];
+const cfArr = [-C0];
+let etfA = { V: C0, B: C0, vp: 0, liq: C0 };
+let etfB = { V: 0, B: 0, vp: 0, liq: 0 };
+yearly.push({
+year: 0,
+generation_kwh: 0,
+self_consumed_kwh: 0,
+exported_kwh: 0,
+electricity_price: 0,
+saving_eur: 0,
+feed_in_eur: 0,
+replacement_eur: C0,
+net_cashflow: -C0,
+cumulative_net: -C0,
+etf_alt_value: C0,
+etf_alt_basis: C0,
+etf_alt_vp: 0,
+etf_alt_liq: C0,
+bkw_reinvest_value: 0,
+bkw_reinvest_basis: 0,
+bkw_reinvest_vp: 0,
+bkw_reinvest_liq: 0,
+etf_diff_liq: -C0
+});
+let cum = -C0;
+let totalGen = 0;
+for (let t = 1; t <= N; t++) {
+const Gt = G * Math.pow(1 - d, t - 1);
+const selfT = Math.min(q * Gt, C);
+const exportT = Gt - selfT;
+const pT = inp.electricity_price_eur * Math.pow(1 + g, t - 1);
+const savingT = selfT * pT;
+const feedT = exportT * inp.feed_in_tariff_eur;
+const benefitT = savingT + feedT;
+let repT = 0;
+if (inp.inverter_replace_year === t) repT += inp.inverter_replace_cost_eur;
+if (inp.battery_kwh > EPS && inp.battery_replace_year === t) repT += inp.battery_replace_cost_eur;
+const cfT = benefitT - repT;
+cum += cfT;
+totalGen += Gt;
+cfArr.push(cfT);
+cumArr.push(cum);
+etfA = stepEtfAccount(etfA, repT, rEtf, basiszins, taxCfg);
+etfB = stepEtfAccount(etfB, benefitT, rEtf, basiszins, taxCfg);
+yearly.push({
+year: t,
+generation_kwh: Gt,
+self_consumed_kwh: selfT,
+exported_kwh: exportT,
+electricity_price: pT,
+saving_eur: savingT,
+feed_in_eur: feedT,
+replacement_eur: repT,
+net_cashflow: cfT,
+cumulative_net: cum,
+etf_alt_value: etfA.V,
+etf_alt_basis: etfA.B,
+etf_alt_vp: etfA.vp,
+etf_alt_liq: etfA.liq,
+bkw_reinvest_value: etfB.V,
+bkw_reinvest_basis: etfB.B,
+bkw_reinvest_vp: etfB.vp,
+bkw_reinvest_liq: etfB.liq,
+etf_diff_liq: etfB.liq - etfA.liq
+});
+}
+const y1 = yearly[1];
+const benefit1 = y1.saving_eur + y1.feed_in_eur;
+const staticPayback = computeStaticPayback(C0, benefit1);
+const dynPayback = computePayback(cumArr);
+// CALC-22
+const netProfit = cumArr[N];
+// CALC-23
+const irr = computeIRR(cfArr);
+// CALC-60, CALC-61
+const exportShareY1 = G > EPS ? y1.exported_kwh / G : 0;
+const co2SavedKg = totalGen * config.co2_kg_per_kwh;
+return {
+c0: C0,
+e_unclipped: eUnclipped,
+dc_ac_ratio: dcAcRatio,
+clip_loss: inp.yield_mode === "manual" ? 0 : clipLoss,
+generation_y1: G,
+auto_sc: autoQ,
+self_consumption: q,
+sc_capped: scCapped,
+self_consumed_y1: y1.self_consumed_kwh,
+exported_y1: y1.exported_kwh,
+export_share_y1: exportShareY1,
+benefit_y1: benefit1,
+static_payback: staticPayback,
+first_payback: dynPayback.first,
+dynamic_payback: dynPayback.sustained,
+net_profit: netProfit,
+irr: irr,
+total_generation_kwh: totalGen,
+co2_saved_kg: co2SavedKg,
+etf_end: {
+etf_alt_liq: yearly[N].etf_alt_liq,
+bkw_reinvest_liq: yearly[N].bkw_reinvest_liq,
+etf_diff_liq: yearly[N].etf_diff_liq
+},
+yearly: yearly,
+cf: cfArr,
+cum: cumArr
+};
+}
+// CALC-40 & CALC-41: Storage incremental comparison
+function computeStorageComparison(inp, baseRes, config) {
+const isInstalled = inp.battery_kwh > EPS;
+const mode = isInstalled ? "installed" : "addon";
+let withRes, withoutRes, batKwh, batCost;
+if (isInstalled) {
+batKwh = inp.battery_kwh;
+batCost = (inp.battery_cost_eur !== null && inp.battery_cost_eur !== undefined && inp.battery_cost_eur !== "")
+? inp.battery_cost_eur
+: config.battery_cost_per_kwh * batKwh;
+if (batCost > (inp.total_cost_eur - inp.subsidy_eur) + EPS) {
+return {
+mode: mode,
+available: false,
+battery_kwh: batKwh,
+battery_cost_eur: batCost
+};
+}
+withRes = baseRes;
+const withoutInp = Object.assign({}, inp, {
+battery_kwh: 0,
+total_cost_eur: inp.total_cost_eur - batCost,
+battery_cost_eur: null
+});
+let overrideQ;
+if (inp.self_consumption_mode === "manual") {
+const qOtherAuto = autoSelfConsumption(
+baseRes.generation_y1, inp.annual_consumption_kwh, inp.usage_profile, 0,
+inp.battery_efficiency_pct / 100, config
+);
+const userQ = inp.self_consumption_pct / 100;
+overrideQ = baseRes.auto_sc > EPS ? userQ * (qOtherAuto / baseRes.auto_sc) : userQ;
+}
+withoutRes = runSingleScenario(withoutInp, config, overrideQ);
+} else {
+batKwh = config.battery_addon.battery_kwh;
+batCost = config.battery_addon.cost_eur;
+withoutRes = baseRes;
+const withInp = Object.assign({}, inp, {
+battery_kwh: batKwh,
+total_cost_eur: inp.total_cost_eur + batCost,
+battery_cost_eur: batCost
+});
+let overrideQ;
+if (inp.self_consumption_mode === "manual") {
+const qOtherAuto = autoSelfConsumption(
+baseRes.generation_y1, inp.annual_consumption_kwh, inp.usage_profile, batKwh,
+inp.battery_efficiency_pct / 100, config
+);
+const userQ = inp.self_consumption_pct / 100;
+overrideQ = baseRes.auto_sc > EPS ? userQ * (qOtherAuto / baseRes.auto_sc) : userQ;
+}
+withRes = runSingleScenario(withInp, config, overrideQ);
+}
+const N = inp.horizon_years;
+const incOutlay = withRes.c0 - withoutRes.c0;
+const incCf = [-incOutlay];
+const incCum = [-incOutlay];
+let acc = -incOutlay;
+for (let t = 1; t <= N; t++) {
+const dCf = withRes.cf[t] - withoutRes.cf[t];
+incCf.push(dCf);
+acc += dCf;
+incCum.push(acc);
+}
+const incBenefit1 = withRes.benefit_y1 - withoutRes.benefit_y1;
+const incStatic = computeStaticPayback(incOutlay, incBenefit1);
+const incDyn = computePayback(incCum);
+const incNet = withRes.net_profit - withoutRes.net_profit;
+const incIrr = computeIRR(incCf);
+return {
+mode: mode,
+available: true,
+battery_kwh: batKwh,
+battery_cost_eur: batCost,
+sc_without: withoutRes.self_consumption,
+sc_with: withRes.self_consumption,
+inc_outlay: incOutlay,
+inc_benefit_y1: incBenefit1,
+inc_static_payback: incStatic,
+inc_first_payback: incDyn.first,
+inc_dynamic_payback: incDyn.sustained,
+inc_net_profit: incNet,
+inc_irr: incIrr
+};
+}
+// CALC-50: 3 x 4 Sensitivity matrix
+function computeSensitivityMatrix(inp, config) {
+const prices = config.sensitivity.prices;
+const scPcts = config.sensitivity.self_consumption_pcts;
+const cells = [];
+for (let i = 0; i < prices.length; i++) {
+for (let j = 0; j < scPcts.length; j++) {
+const cellInp = Object.assign({}, inp, {
+electricity_price_eur: prices[i],
+self_consumption_mode: "manual",
+self_consumption_pct: scPcts[j]
+});
+const r = runSingleScenario(cellInp, config);
+cells.push({
+price: prices[i],
+sc_pct: scPcts[j],
+effective_sc: r.self_consumption,
+dynamic_payback: r.dynamic_payback,
+net_profit: r.net_profit
+});
+}
+}
+return { prices: prices, sc_pcts: scPcts, cells: cells };
+}
+function compute(rawInputs, config) {
+const cfg = config || CONFIG;
+const inp = Object.assign({}, cfg.defaults, rawInputs);
+inp.tilt = Number(inp.tilt);
+inp.inverter_w = Number(inp.inverter_w);
+const errors = validateInputs(inp, cfg);
+if (errors.length > 0) {
+return { ok: false, errors: errors, warnings: [], inputs: inp };
+}
+const base = runSingleScenario(inp, cfg);
+const storage = computeStorageComparison(inp, base, cfg);
+const sensitivity = computeSensitivityMatrix(inp, cfg);
+const warnings = [];
+if (inp.subsidy_eur > inp.total_cost_eur + EPS) {
+warnings.push({ code: "W-SUBSIDY", level: "warn" });
+}
+if (!storage.available) {
+warnings.push({ code: "W-BATCOST", level: "warn" });
+}
+if (inp.battery_kwh <= EPS && inp.battery_cost_eur !== null && inp.battery_cost_eur !== undefined && inp.battery_cost_eur !== "" && Math.abs(inp.battery_cost_eur) > EPS) {
+warnings.push({ code: "W-BATCOST-IGNORED", level: "warn" });
+}
+if (inp.inverter_replace_year > inp.horizon_years || (inp.battery_kwh > EPS && inp.battery_replace_year > inp.horizon_years)) {
+warnings.push({ code: "W-REPL-AFTER-HORIZON", level: "warn" });
+}
+if (inp.electricity_price_eur <= EPS) {
+warnings.push({ code: "W-PRICE-ZERO", level: "warn" });
+}
+if (base.export_share_y1 > 0.40 + EPS && inp.battery_kwh <= EPS && inp.feed_in_tariff_eur <= EPS) {
+warnings.push({ code: "W-EXPORT", level: "info", params: { x: formatDe(base.export_share_y1 * 100, 1) } });
+}
+if (base.sc_capped) {
+warnings.push({ code: "W-SC-CAPPED", level: "warn", params: { x: formatDe(base.self_consumption * 100, 1) } });
+}
+if (base.first_payback !== null && base.dynamic_payback === null) {
+warnings.push({ code: "W-PAYBACK-DIP", level: "info" });
+}
+if (inp.electricity_price_eur > 0.60 + EPS) {
+warnings.push({ code: "W-RANGE", level: "info", params: { fieldKey: "lbl_electricity_price_eur" } });
+}
+if (inp.total_cost_eur > 5000 + EPS) {
+warnings.push({ code: "W-RANGE", level: "info", params: { fieldKey: "lbl_total_cost_eur" } });
+}
+return Object.assign({ ok: true, errors: [], warnings: warnings, inputs: inp }, base, {
+storage: storage,
+sensitivity: sensitivity
+});
+}
+function buildCsv(res) {
+const cols = [
+"year", "generation_kwh", "self_consumed_kwh", "exported_kwh",
+"electricity_price", "saving_eur", "feed_in_eur", "replacement_eur",
+"net_cashflow", "cumulative_net",
+"etf_alt_value", "etf_alt_basis", "etf_alt_vp", "etf_alt_liq",
+"bkw_reinvest_value", "bkw_reinvest_basis", "bkw_reinvest_vp", "bkw_reinvest_liq",
+"etf_diff_liq"
+];
+const lines = [cols.join(";")];
+for (let i = 0; i < res.yearly.length; i++) {
+const r = res.yearly[i];
+const row = cols.map(function (c) {
+if (c === "year") return String(r.year);
+if (c === "electricity_price") return formatCsvNum(r[c], 4);
+return formatCsvNum(r[c], 2);
+});
+lines.push(row.join(";"));
+}
+return "\uFEFF" + lines.join("\r\n") + "\r\n";
+}
+function parseUrlParams(searchStr, config) {
+const cfg = config || CONFIG;
+const params = new URLSearchParams(searchStr || "");
+const out = Object.assign({}, cfg.defaults);
+const ignoredWarnings = [];
+let lang = cfg.default_lang;
+const rawLang = params.get("lang");
+if (rawLang === "zh" || rawLang === "de") lang = rawLang;
+const presetId = params.get("preset");
+if (presetId && cfg.presets[presetId]) {
+Object.assign(out, cfg.presets[presetId]);
+out.battery_cost_eur = null;
+out.yield_mode = "auto";
+}
+const enumMap = {
+region: "E-REGION",
+orientation: "E-ORIENT",
+tilt: "E-TILT",
+shading: "E-SHADE",
+usage_profile: "E-PROFILE",
+yield_mode: "E-YMODE",
+self_consumption_mode: "E-SCMODE"
+};
+for (let i = 0; i < INPUT_KEYS.length; i++) {
+const k = INPUT_KEYS[i];
+if (!params.has(k)) continue;
+const raw = params.get(k);
+if (k === "compare_etf") {
+out[k] = (raw === "1" || raw === "true");
+} else if (enumMap[k]) {
+const val = k === "tilt" ? Number(raw) : raw;
+if (ALLOWED_ENUMS[k].indexOf(val) >= 0) {
+out[k] = val;
+} else {
+ignoredWarnings.push({ code: enumMap[k], field: k });
+}
+} else {
+const n = parseLocaleNumber(raw);
+if (n !== null && !Number.isNaN(n)) {
+out[k] = n;
+} else if (raw === "" && (k === "battery_cost_eur" || k === "manual_yield_kwh" || k === "self_consumption_pct")) {
+out[k] = null;
+}
+}
+}
+return { inputs: out, lang: lang, ignoredWarnings: ignoredWarnings };
+}
+function buildShareUrl(inp, lang, config, currentHref) {
+const cfg = config || CONFIG;
+const base = (cfg.share_base_url && cfg.share_base_url.trim())
+? cfg.share_base_url.trim()
+: String(currentHref || "").split("?")[0].split("#")[0];
+const sp = new URLSearchParams();
+sp.set("lang", lang);
+for (let i = 0; i < INPUT_KEYS.length; i++) {
+const k = INPUT_KEYS[i];
+const v = inp[k];
+const def = cfg.defaults[k];
+if (v === def || (v === null && def === null)) continue;
+if (typeof v === "number" && typeof def === "number" && Math.abs(v - def) < EPS) continue;
+if (v === null || v === undefined || v === "") continue;
+if (typeof v === "boolean") {
+sp.set(k, v ? "1" : "0");
+} else {
+sp.set(k, String(v));
+}
+}
+const q = sp.toString();
+return q ? base + "?" + q : base;
+}
+function escHtml(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}function niceTicks(minVal,maxVal,targetCount){let lo=Math.min(0,minVal),hi=Math.max(0,maxVal);hi-lo<1&&(hi=lo+100);const roughStep=(hi-lo)/(targetCount||5),pow10=Math.pow(10,Math.floor(Math.log10(roughStep))),norm=roughStep/pow10;let step;norm<=1?step=1*pow10:norm<=2?step=2*pow10:norm<=2.5?step=2.5*pow10:norm<=5?step=5*pow10:step=10*pow10;const tickMin=Math.floor(lo/step)*step,tickMax=Math.ceil(hi/step)*step,ticks=[];for(let v=tickMin;v<=tickMax+step*.01;v+=step)ticks.push(Math.abs(v)<EPS?0:v);return{min:tickMin,max:tickMax,ticks}}function formatAxisEur(v){return Math.abs(v)>=1e4?formatDe(v/1e3,1)+"k €":formatDe(v,0)+" €"}function renderSplitBarSvg(res,t){const G=res.generation_y1,selfPct=G>EPS?res.self_consumed_y1/G*100:0,expPct=Math.max(0,100-selfPct),W=600,H=56,barY=8,barH=26,selfW=Math.round(W*selfPct/100),expW=W-selfW,selfText=formatDe(selfPct,1)+" % ("+formatDe(res.self_consumed_y1,0)+" kWh)",expText=formatDe(expPct,1)+" % ("+formatDe(res.exported_y1,0)+" kWh)";return'<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="'+escHtml(t.sec_split_title)+'"><rect x="0" y="'+barY+'" width="'+selfW+'" height="'+barH+'" rx="4" fill="#0f766e" />'+(expW>0?'<rect x="'+selfW+'" y="'+barY+'" width="'+expW+'" height="'+barH+'" rx="4" fill="#94a3b8" />':"")+(selfW>110?'<text x="'+selfW/2+'" y="'+(barY+17)+'" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="600">'+escHtml(formatDe(selfPct,1)+" %")+"</text>":"")+(expW>70?'<text x="'+(selfW+expW/2)+'" y="'+(barY+17)+'" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="600">'+escHtml(formatDe(expPct,1)+" %")+"</text>":"")+'<text x="0" y="51" fill="#0f766e" font-size="12" font-weight="600">'+escHtml(t.split_self+": "+selfText)+'</text><text x="'+W+'" y="51" text-anchor="end" fill="#475569" font-size="12" font-weight="600">'+escHtml(t.split_export+": "+expText)+"</text></svg>"}function renderCashflowChartSvg(res,t){const N=res.inputs.horizon_years;let minV=0,maxV=0;for(let i=0;i<res.cum.length;i++)res.cum[i]<minV&&(minV=res.cum[i]),res.cum[i]>maxV&&(maxV=res.cum[i]);const yScale=niceTicks(minV,maxV,5),xPos=function(yr){return 70+yr/N*546},yPos=function(val){return 26+(yScale.max-val)/(yScale.max-yScale.min)*214};let svg='<svg viewBox="0 0 640 280" role="img" aria-label="'+escHtml(t.tab_chart_cashflow)+'">';for(let i=0;i<yScale.ticks.length;i++){const v=yScale.ticks[i],y=yPos(v),isZero=Math.abs(v)<EPS;svg+='<line x1="70" y1="'+y.toFixed(1)+'" x2="616" y2="'+y.toFixed(1)+'" stroke="'+(isZero?"#334155":"#e2e8f0")+'" stroke-width="'+(isZero?"1.5":"1")+'"'+(isZero?' stroke-dasharray="4 3"':"")+" />",svg+='<text x="62" y="'+(y+4).toFixed(1)+'" text-anchor="end" fill="#475569" font-size="12">'+escHtml(formatAxisEur(v))+"</text>"}const xStep=N<=10?1:N<=16?2:5;for(let yr=0;yr<=N;yr++){if(yr%xStep!==0&&yr!==N)continue;const x=xPos(yr);svg+='<line x1="'+x.toFixed(1)+'" y1="240" x2="'+x.toFixed(1)+'" y2="245" stroke="#94a3b8" />',svg+='<text x="'+x.toFixed(1)+'" y="264" text-anchor="middle" fill="#475569" font-size="12">'+yr+"</text>"}svg+='<text x="'+(70+546/2)+'" y="278" text-anchor="middle" fill="#64748b" font-size="12">'+escHtml(t.axis_year)+"</text>";for(let i=1;i<res.yearly.length;i++)if(res.yearly[i].replacement_eur>EPS){const rx=xPos(res.yearly[i].year);svg+='<line x1="'+rx.toFixed(1)+'" y1="26" x2="'+rx.toFixed(1)+'" y2="240" stroke="#d97706" stroke-width="1.5" stroke-dasharray="3 3" />'}const pts=[];for(let yr=0;yr<=N;yr++)pts.push(xPos(yr).toFixed(1)+","+yPos(res.cum[yr]).toFixed(1));svg+='<polyline fill="none" stroke="#0f766e" stroke-width="2.5" points="'+pts.join(" ")+'" />';for(let yr=0;yr<=N;yr++)svg+='<circle cx="'+xPos(yr).toFixed(1)+'" cy="'+yPos(res.cum[yr]).toFixed(1)+'" r="3" fill="#0f766e" />';if(res.dynamic_payback!==null){const px=xPos(res.dynamic_payback),py=yPos(0);svg+='<circle cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="6" fill="#15803d" stroke="#ffffff" stroke-width="2" />';const labelText=formatDe(res.dynamic_payback,1)+" "+t.unit_year_short,anchor=px>530?"end":px<120?"start":"middle",lx=anchor==="end"?px-8:anchor==="start"?px+8:px,ly=py-12<38?py+20:py-10;svg+='<rect x="'+(anchor==="end"?lx-56:anchor==="start"?lx-4:lx-30)+'" y="'+(ly-13).toFixed(1)+'" width="60" height="18" rx="4" fill="#15803d" />',svg+='<text x="'+(anchor==="end"?lx-26:anchor==="start"?lx+26:lx)+'" y="'+ly.toFixed(1)+'" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">'+escHtml(labelText)+"</text>"}return svg+="</svg>",svg}function renderEtfChartSvg(res,t){const N=res.inputs.horizon_years;let minV=0,maxV=0;for(let i=0;i<res.yearly.length;i++){const a=res.yearly[i].etf_alt_liq,b=res.yearly[i].bkw_reinvest_liq;a<minV&&(minV=a),b<minV&&(minV=b),a>maxV&&(maxV=a),b>maxV&&(maxV=b)}const yScale=niceTicks(minV,maxV,5),xPos=function(yr){return 70+yr/N*546},yPos=function(val){return 26+(yScale.max-val)/(yScale.max-yScale.min)*214};let svg='<svg viewBox="0 0 640 280" role="img" aria-label="'+escHtml(t.tab_chart_etf)+'">';for(let i=0;i<yScale.ticks.length;i++){const v=yScale.ticks[i],y=yPos(v);svg+='<line x1="70" y1="'+y.toFixed(1)+'" x2="616" y2="'+y.toFixed(1)+'" stroke="#e2e8f0" stroke-width="1" />',svg+='<text x="62" y="'+(y+4).toFixed(1)+'" text-anchor="end" fill="#475569" font-size="12">'+escHtml(formatAxisEur(v))+"</text>"}const xStep=N<=10?1:N<=16?2:5;for(let yr=0;yr<=N;yr++){if(yr%xStep!==0&&yr!==N)continue;const x=xPos(yr);svg+='<line x1="'+x.toFixed(1)+'" y1="240" x2="'+x.toFixed(1)+'" y2="245" stroke="#94a3b8" />',svg+='<text x="'+x.toFixed(1)+'" y="264" text-anchor="middle" fill="#475569" font-size="12">'+yr+"</text>"}svg+='<text x="'+(70+546/2)+'" y="278" text-anchor="middle" fill="#64748b" font-size="12">'+escHtml(t.axis_year)+"</text>";const ptsA=[],ptsB=[];for(let yr=0;yr<=N;yr++)ptsA.push(xPos(yr).toFixed(1)+","+yPos(res.yearly[yr].etf_alt_liq).toFixed(1)),ptsB.push(xPos(yr).toFixed(1)+","+yPos(res.yearly[yr].bkw_reinvest_liq).toFixed(1));svg+='<polyline fill="none" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="6 3" points="'+ptsA.join(" ")+'" />',svg+='<polyline fill="none" stroke="#0f766e" stroke-width="2.5" points="'+ptsB.join(" ")+'" />';const endX=xPos(N),endYA=yPos(res.yearly[N].etf_alt_liq),endYB=yPos(res.yearly[N].bkw_reinvest_liq);return svg+='<circle cx="'+endX.toFixed(1)+'" cy="'+endYA.toFixed(1)+'" r="4" fill="#0284c7" />',svg+='<circle cx="'+endX.toFixed(1)+'" cy="'+endYB.toFixed(1)+'" r="4" fill="#0f766e" />',svg+="</svg>",svg}function renderAnnualBarChartSvg(res,t){const N=res.inputs.horizon_years;let minV=0,maxV=0;for(let yr=1;yr<=N;yr++){const r=res.yearly[yr],pos=r.saving_eur+r.feed_in_eur,neg=-r.replacement_eur;pos>maxV&&(maxV=pos),neg<minV&&(minV=neg)}const yScale=niceTicks(minV,maxV,5),yPos=function(val){return 18+(yScale.max-val)/(yScale.max-yScale.min)*194},zeroY=yPos(0);let svg='<svg viewBox="0 0 640 250" role="img" aria-label="'+escHtml(t.sec_annual_title)+'">';for(let i=0;i<yScale.ticks.length;i++){const v=yScale.ticks[i],y=yPos(v),isZero=Math.abs(v)<EPS;svg+='<line x1="70" y1="'+y.toFixed(1)+'" x2="624" y2="'+y.toFixed(1)+'" stroke="'+(isZero?"#334155":"#e2e8f0")+'" stroke-width="'+(isZero?"1.5":"1")+'" />',svg+='<text x="62" y="'+(y+4).toFixed(1)+'" text-anchor="end" fill="#475569" font-size="12">'+escHtml(formatAxisEur(v))+"</text>"}const slotW=554/N,barW=Math.max(4,Math.min(26,slotW*.65)),xStep=N<=15?1:2;for(let yr=1;yr<=N;yr++){const r=res.yearly[yr],cx=70+(yr-.5)*slotW,bx=cx-barW/2;if(r.saving_eur>EPS){const topY=yPos(r.saving_eur);svg+='<rect x="'+bx.toFixed(1)+'" y="'+topY.toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+Math.max(1,zeroY-topY).toFixed(1)+'" fill="#0f766e" rx="2" />'}if(r.feed_in_eur>EPS){const topY=yPos(r.saving_eur+r.feed_in_eur),botY=yPos(r.saving_eur);svg+='<rect x="'+bx.toFixed(1)+'" y="'+topY.toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+Math.max(1,botY-topY).toFixed(1)+'" fill="#0284c7" rx="2" />'}if(r.replacement_eur>EPS){const botY=yPos(-r.replacement_eur);svg+='<rect x="'+bx.toFixed(1)+'" y="'+zeroY.toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+Math.max(1,botY-zeroY).toFixed(1)+'" fill="#dc2626" rx="2" />'}(yr%xStep===0||yr===1||yr===N)&&(svg+='<text x="'+cx.toFixed(1)+'" y="234" text-anchor="middle" fill="#475569" font-size="12">'+yr+"</text>")}return svg+='<text x="'+(70+554/2)+'" y="248" text-anchor="middle" fill="#64748b" font-size="12">'+escHtml(t.axis_year)+"</text>",svg+="</svg>",svg}
+(function(){if(typeof document=="undefined")return;const i={lang:CONFIG.default_lang||"zh",inputs:Object.assign({},CONFIG.defaults),ignoredWarnings:[],activeChartTab:"cashflow",activeAnalysisTab:"storage",matrixMetric:"payback",lastResult:null};function n(e){return document.getElementById(e)}function o(e,t){let a=String(e||"");return t&&Object.keys(t).forEach(function(r){a=a.split("{"+r+"}").join(String(t[r]))}),a}function g(e,t,a){return e==null?a?t.val_no_payback:t.val_over_horizon:formatDe(e,1)+" "+t.unit_years}function E(e,t){return e?e.status==="ok"&&e.value!==null?formatDe(e.value*100,2)+" %":e.status==="undefined_c0_zero"?t.val_na_c0_zero:t.val_dash:t.val_dash}function N(e,t){return{"E-WP":t.err_WP,"E-INV":t.err_INV,"E-BAT":t.err_BAT,"E-COST":t.err_COST,"E-SUB":t.err_SUB,"E-BATCOST":t.err_BATCOST,"E-YIELD":t.err_YIELD,"E-CONS":t.err_CONS,"E-SC":t.err_SC,"E-PRICE":t.err_PRICE,"E-EINFL":t.err_EINFL,"E-FEED":t.err_FEED,"E-HORIZON":t.err_HORIZON,"E-DEGR":t.err_DEGR,"E-REPL-YEAR":t.err_REPL_YEAR,"E-REPL-COST":t.err_REPL_COST,"E-EFF":t.err_EFF,"E-ETF":t.err_ETF,"E-BASISZINS":t.err_BASISZINS}[e.code]||o(t.err_OPT,{field:e.field})}function T(e,t){if(e.code==="W-SUBSIDY")return t.warn_SUBSIDY;if(e.code==="W-BATCOST")return t.warn_BATCOST;if(e.code==="W-BATCOST-IGNORED")return t.warn_BATCOST_IGNORED;if(e.code==="W-REPL-AFTER-HORIZON")return t.warn_REPL_AFTER_HORIZON;if(e.code==="W-PRICE-ZERO")return t.warn_PRICE_ZERO;if(e.code==="W-EXPORT")return o(t.warn_EXPORT,e.params);if(e.code==="W-SC-CAPPED")return o(t.warn_SC_CAPPED,e.params);if(e.code==="W-PAYBACK-DIP")return t.warn_PAYBACK_DIP;if(e.code==="W-RANGE"){const a=e.params&&e.params.fieldKey?t[e.params.fieldKey]:"";return o(t.warn_RANGE,{field:a})}return o(t.err_OPT,{field:e.field||""})}let L=0;function I(){const e=CONFIG.parent_origins||[];try{if(document.referrer){const t=new URL(document.referrer).origin;if(e.indexOf(t)>=0)return t}}catch{}return"*"}function p(e){if(window.parent===window)return;const t=n("bkw-root"),a=Math.ceil(t?t.getBoundingClientRect().height+(parseFloat(getComputedStyle(document.body).paddingTop)||0)+(parseFloat(getComputedStyle(document.body).paddingBottom)||0):document.body.getBoundingClientRect().height);if(e||Math.abs(a-L)>2){L=a;try{window.parent.postMessage({type:"caifu-bkw-height",height:a},I())}catch{}}}function C(){const e=I18N[i.lang]||I18N.zh;document.documentElement.lang=i.lang==="de"?"de":"zh-CN",document.title=e.page_title;const t=document.querySelectorAll("[data-i18n]");for(let r=0;r<t.length;r++){const c=t[r].getAttribute("data-i18n");e[c]!==void 0&&(t[r].textContent=e[c])}n("btn-lang-zh").setAttribute("aria-pressed",i.lang==="zh"?"true":"false"),n("btn-lang-de").setAttribute("aria-pressed",i.lang==="de"?"true":"false");const a=n("policy-list");a.innerHTML=e.policy_items.map(function(r){return"<li>"+escHtml(r)+"</li>"}).join("")}function d(e,t){return e==null||e===""||!Number.isFinite(e)?"":typeof t=="number"?formatDe(e,t).replace(/\./g,""):String(e).replace(".",",")}function h(){const e=i.inputs,t=I18N[i.lang]||I18N.zh;n("in-panel_wp").value=d(e.panel_wp,0),n("rng-panel_wp").value=String(Math.max(400,Math.min(2e3,e.panel_wp||400))),document.querySelectorAll("[data-inv]").forEach(function(r){r.setAttribute("aria-pressed",Number(r.getAttribute("data-inv"))===e.inverter_w?"true":"false")}),n("in-battery_kwh").value=d(e.battery_kwh,1),n("rng-battery_kwh").value=String(Math.max(0,Math.min(10,e.battery_kwh||0))),n("in-total_cost_eur").value=d(e.total_cost_eur,0),n("in-subsidy_eur").value=d(e.subsidy_eur,0);const a=n("wrap-battery_cost_eur");if(e.battery_kwh>EPS){a.classList.remove("bkw-hidden");const r=formatDe(e.battery_kwh*CONFIG.battery_cost_per_kwh,0);n("in-battery_cost_eur").placeholder=o(t.ph_auto_battery_cost,{val:r})}else a.classList.add("bkw-hidden");n("in-battery_cost_eur").value=e.battery_cost_eur===null?"":d(e.battery_cost_eur,0),document.querySelectorAll("[data-ymode]").forEach(function(r){r.setAttribute("aria-pressed",r.getAttribute("data-ymode")===e.yield_mode?"true":"false")}),e.yield_mode==="manual"?(n("wrap-manual_yield_kwh").classList.remove("bkw-hidden"),n("wrap-auto-yield-fields").classList.add("bkw-muted-block")):(n("wrap-manual_yield_kwh").classList.add("bkw-hidden"),n("wrap-auto-yield-fields").classList.remove("bkw-muted-block")),n("in-manual_yield_kwh").value=e.manual_yield_kwh===null?"":d(e.manual_yield_kwh,0),n("in-region").value=e.region,n("in-orientation").value=e.orientation,n("in-tilt").value=String(e.tilt),n("in-shading").value=e.shading,n("in-annual_consumption_kwh").value=d(e.annual_consumption_kwh,0),document.querySelectorAll("[data-profile]").forEach(function(r){r.setAttribute("aria-pressed",r.getAttribute("data-profile")===e.usage_profile?"true":"false")}),n("in-electricity_price_eur").value=d(e.electricity_price_eur,2),n("in-electricity_inflation_pct").value=d(e.electricity_inflation_pct,1),n("in-feed_in_tariff_eur").value=d(e.feed_in_tariff_eur,2),n("in-horizon_years").value=d(e.horizon_years,0),n("in-degradation_pct").value=d(e.degradation_pct,1),n("in-inverter_replace_year").value=d(e.inverter_replace_year,0),n("in-inverter_replace_cost_eur").value=d(e.inverter_replace_cost_eur,0),n("in-battery_replace_year").value=d(e.battery_replace_year,0),n("in-battery_replace_cost_eur").value=d(e.battery_replace_cost_eur,0),n("in-battery_efficiency_pct").value=d(e.battery_efficiency_pct,0),n("in-compare_etf").checked=!!e.compare_etf,n("wrap-etf-inputs").classList.toggle("bkw-hidden",!e.compare_etf),n("in-etf_return_pct").value=d(e.etf_return_pct,1),n("in-etf_basiszins_pct").value=d(e.etf_basiszins_pct,2),D()}function D(){const e=i.inputs;document.querySelectorAll("[data-preset]").forEach(function(t){const a=t.getAttribute("data-preset"),r=CONFIG.presets[a];if(!r)return;const c=Object.keys(r).every(function(l){return typeof r[l]=="number"?Math.abs(Number(e[l])-r[l])<EPS:e[l]===r[l]})&&e.yield_mode==="auto"&&e.battery_cost_eur===null;t.classList.toggle("active",c)})}function R(){document.querySelectorAll("[data-err]").forEach(function(e){e.textContent=""}),document.querySelectorAll("[data-wrap]").forEach(function(e){e.classList.remove("invalid")})}function S(e,t){const a=e.sensitivity,r=e.inputs.horizon_years,c=e.inputs.electricity_price_eur,l=e.self_consumption*100;let s='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;"><div class="bkw-tabs" role="group"><button type="button" class="bkw-tab" data-matrix-metric="payback" aria-selected="'+(i.matrixMetric==="payback"?"true":"false")+'">'+escHtml(t.matrix_metric_payback)+'</button><button type="button" class="bkw-tab" data-matrix-metric="net" aria-selected="'+(i.matrixMetric==="net"?"true":"false")+'">'+escHtml(t.matrix_metric_net)+"</button></div></div>";s+='<div class="bkw-matrix-wrap"><table class="bkw-matrix"><thead><tr><th>'+escHtml(t.matrix_corner)+"</th>";for(let _=0;_<a.sc_pcts.length;_++)s+="<th>"+formatDe(a.sc_pcts[_],0)+" %</th>";s+="</tr></thead><tbody>";for(let _=0;_<a.prices.length;_++){s+="<tr><th>"+formatDe(a.prices[_],2)+" €/kWh</th>";for(let u=0;u<a.sc_pcts.length;u++){const f=a.cells[_*a.sc_pcts.length+u],k=Math.abs(c-f.price)<.005&&Math.abs(l-f.sc_pct)<1;let b="#e2e8f0",y="#334155",w="";i.matrixMetric==="payback"?f.dynamic_payback===null?w=o(t.matrix_over_tpl,{n:r}):(w=formatDe(f.dynamic_payback,1)+" "+t.unit_year_short,f.dynamic_payback<=3?(b="#dcfce7",y="#14532d"):f.dynamic_payback<=6?(b="#ecfccb",y="#365314"):f.dynamic_payback<=10?(b="#fef3c7",y="#78350f"):(b="#fee2e2",y="#7f1d1d")):(w=(f.net_profit>=0?"+":"")+formatDe(f.net_profit,0)+" €",f.net_profit>=3e3?(b="#dcfce7",y="#14532d"):f.net_profit>=1e3?(b="#ecfccb",y="#365314"):f.net_profit>=0?(b="#fef3c7",y="#78350f"):(b="#fee2e2",y="#7f1d1d")),s+='<td class="'+(k?"current":"")+'" style="background:'+b+";color:"+y+';">'+escHtml(w)+"</td>"}s+="</tr>"}s+='</tbody></table></div><div class="bkw-hint">'+escHtml(t.matrix_caption)+"</div>",n("panel-matrix").innerHTML=s,n("panel-matrix").querySelectorAll("[data-matrix-metric]").forEach(function(_){_.addEventListener("click",function(){i.matrixMetric=_.getAttribute("data-matrix-metric"),i.lastResult&&i.lastResult.ok&&S(i.lastResult,I18N[i.lang]),p()})})}function M(e,t){const a=e.storage,r=e.inputs.horizon_years,c=a.mode==="installed"?t.storage_mode_installed:o(t.storage_mode_addon,{kwh:formatDe(a.battery_kwh,1),cost:formatDe(a.battery_cost_eur,0)});if(!a.available){n("panel-storage").innerHTML='<div class="bkw-hint" style="margin-bottom:8px;">'+escHtml(c)+'</div><div class="bkw-alert warn">'+escHtml(t.storage_unavailable)+"</div>";return}const l=a.inc_dynamic_payback!==null?t.st_can_yes:t.st_can_no,s=o(t.st_summary,{kwh:formatDe(a.battery_kwh,1),outlay:formatDe(a.inc_outlay,0),y1:formatDe(a.inc_benefit_y1,2),n:r,can:l,net:(a.inc_net_profit>=0?"+":"")+formatDe(a.inc_net_profit,2)}),_=a.inc_net_profit>=0?"bkw-pos":"bkw-neg";n("panel-storage").innerHTML='<div class="bkw-hint" style="margin-bottom:6px;">'+escHtml(c)+'</div><div class="bkw-comp-grid"><div class="bkw-comp-item"><div class="k">'+escHtml(t.st_inc_outlay)+'</div><div class="v">'+formatDe(a.inc_outlay,2)+' €</div></div><div class="bkw-comp-item"><div class="k">'+escHtml(t.st_sc_compare)+'</div><div class="v">'+formatDe(a.sc_without*100,1)+" % → "+formatDe(a.sc_with*100,1)+' %</div></div><div class="bkw-comp-item"><div class="k">'+escHtml(t.st_inc_y1)+'</div><div class="v">'+formatDe(a.inc_benefit_y1,2)+' €</div></div><div class="bkw-comp-item"><div class="k">'+escHtml(t.st_inc_dyn)+'</div><div class="v">'+escHtml(g(a.inc_dynamic_payback,t,!1))+' <span style="font-weight:400;font-size:12px;color:#475569;">('+escHtml(o(t.kpi_static_sub,{val:g(a.inc_static_payback,t,!0)}))+')</span></div></div><div class="bkw-comp-item"><div class="k">'+escHtml(o(t.st_inc_net,{n:r}))+'</div><div class="v '+_+'">'+(a.inc_net_profit>=0?"+":"")+formatDe(a.inc_net_profit,2)+' €</div></div><div class="bkw-comp-item"><div class="k">'+escHtml(t.st_inc_irr)+'</div><div class="v">'+escHtml(E(a.inc_irr,t))+'</div></div></div><div class="bkw-summary-line">'+escHtml(s)+"</div>"}function O(e,t){const a=!!e.inputs.compare_etf;n("table-summary-title").textContent=o(t.sec_table_title,{n:e.inputs.horizon_years});let r="<tr><th>"+escHtml(t.col_year)+"</th><th>"+escHtml(t.col_gen)+"</th><th>"+escHtml(t.col_self)+"</th><th>"+escHtml(t.col_exp)+"</th><th>"+escHtml(t.col_price)+"</th><th>"+escHtml(t.col_save)+"</th><th>"+escHtml(t.col_feed)+"</th><th>"+escHtml(t.col_rep)+"</th><th>"+escHtml(t.col_cf)+"</th><th>"+escHtml(t.col_cum)+"</th>";a&&(r+="<th>"+escHtml(t.col_ea_v)+"</th><th>"+escHtml(t.col_ea_b)+"</th><th>"+escHtml(t.col_ea_vp)+"</th><th>"+escHtml(t.col_ea_l)+"</th><th>"+escHtml(t.col_b_v)+"</th><th>"+escHtml(t.col_b_b)+"</th><th>"+escHtml(t.col_b_vp)+"</th><th>"+escHtml(t.col_b_l)+"</th><th>"+escHtml(t.col_ediff)+"</th>"),r+="</tr>";let c="";for(let l=0;l<e.yearly.length;l++){const s=e.yearly[l],_=s.cumulative_net>=-EPS?"bkw-pos":"bkw-neg";if(c+="<tr><td>"+s.year+"</td><td>"+formatDe(s.generation_kwh,0)+"</td><td>"+formatDe(s.self_consumed_kwh,0)+"</td><td>"+formatDe(s.exported_kwh,0)+"</td><td>"+formatDe(s.electricity_price,4)+"</td><td>"+formatDe(s.saving_eur,2)+"</td><td>"+formatDe(s.feed_in_eur,2)+"</td><td>"+formatDe(s.replacement_eur,2)+"</td><td>"+formatDe(s.net_cashflow,2)+'</td><td class="'+_+'">'+formatDe(s.cumulative_net,2)+"</td>",a){const u=s.etf_diff_liq>=-EPS?"bkw-pos":"bkw-neg";c+="<td>"+formatDe(s.etf_alt_value,2)+"</td><td>"+formatDe(s.etf_alt_basis,2)+"</td><td>"+formatDe(s.etf_alt_vp,2)+"</td><td>"+formatDe(s.etf_alt_liq,2)+"</td><td>"+formatDe(s.bkw_reinvest_value,2)+"</td><td>"+formatDe(s.bkw_reinvest_basis,2)+"</td><td>"+formatDe(s.bkw_reinvest_vp,2)+"</td><td>"+formatDe(s.bkw_reinvest_liq,2)+'</td><td class="'+u+'">'+formatDe(s.etf_diff_liq,2)+"</td>"}c+="</tr>"}n("yearly-table-wrap").innerHTML='<table class="bkw-table"><thead>'+r+"</thead><tbody>"+c+"</tbody></table>"}function x(e,t){const a=!!e.inputs.compare_etf;document.querySelector('[data-chart-tab="etf"]').classList.toggle("bkw-hidden",!a),!a&&i.activeChartTab==="etf"&&(i.activeChartTab="cashflow"),document.querySelectorAll("[data-chart-tab]").forEach(function(c){c.setAttribute("aria-selected",c.getAttribute("data-chart-tab")===i.activeChartTab?"true":"false")}),i.activeChartTab==="etf"&&a?(n("svg-main-chart").innerHTML=renderEtfChartSvg(e,t),n("main-chart-legend").innerHTML='<span class="bkw-legend-item"><span class="bkw-swatch" style="background:#0284c7;"></span>'+escHtml(t.legend_etf_a)+'</span><span class="bkw-legend-item"><span class="bkw-swatch" style="background:#0f766e;"></span>'+escHtml(t.legend_etf_b)+"</span>"):(n("svg-main-chart").innerHTML=renderCashflowChartSvg(e,t),n("main-chart-legend").innerHTML='<span class="bkw-legend-item"><span class="bkw-swatch" style="background:#0f766e;"></span>'+escHtml(t.legend_cum)+'</span><span class="bkw-legend-item"><span class="bkw-swatch" style="background:#15803d;border-radius:50%;"></span>'+escHtml(t.legend_payback)+'</span><span class="bkw-legend-item"><span class="bkw-swatch" style="background:#d97706;"></span>'+escHtml(t.legend_replace)+"</span>")}function m(){const e=I18N[i.lang]||I18N.zh;R();const t=compute(i.inputs,CONFIG);if(i.lastResult=t,!t.ok){n("error-banner-card").classList.remove("bkw-hidden"),n("error-banner-text").textContent=e.err_fix_inputs,n("results-container").classList.add("bkw-hidden"),n("sticky-bar").classList.remove("visible");for(let u=0;u<t.errors.length;u++){const f=t.errors[u],k=document.querySelector('[data-err="'+f.field+'"]'),b=document.querySelector('[data-wrap="'+f.field+'"]');k&&(k.textContent=N(f,e)),b&&b.classList.add("invalid")}p();return}n("error-banner-card").classList.add("bkw-hidden"),n("results-container").classList.remove("bkw-hidden"),n("est-yield-badge").textContent=o(e.est_yield_tpl,{kwh:formatDe(t.e_unclipped*(1-t.clip_loss),0),clip:formatDe(t.clip_loss*100,1)});const a=t.inputs.self_consumption_mode==="manual";if(n("btn-restore-auto-sc").classList.toggle("bkw-hidden",!a),n("sc-mode-label").textContent=(a?e.sc_manual_badge:e.sc_auto_badge)+" ("+formatDe(t.self_consumption*100,1)+" %)",a)n("rng-self_consumption_pct").value=String(Math.max(0,Math.min(100,t.inputs.self_consumption_pct||0)));else{const u=Math.round(t.auto_sc*100);n("rng-self_consumption_pct").value=String(u),document.activeElement!==n("in-self_consumption_pct")&&(n("in-self_consumption_pct").value=d(t.auto_sc*100,1))}const r=t.inputs.horizon_years;n("kpi-dyn-payback").textContent=g(t.dynamic_payback,e,!1),n("kpi-static-payback").textContent=o(e.kpi_static_sub,{val:g(t.static_payback,e,!0)}),n("kpi-y1-saving").textContent=formatDe(t.benefit_y1,2)+" €",n("kpi-net-label").textContent=o(e.kpi_net_profit,{n:r});const c=n("kpi-net-profit");c.textContent=(t.net_profit>=0?"+":"")+formatDe(t.net_profit,2)+" €",c.className="bkw-kpi-val "+(t.net_profit>=0?"bkw-pos":"bkw-neg"),n("kpi-irr").textContent=E(t.irr,e),t.dynamic_payback!==null?(n("summary-line").textContent=o(e.summary_ok,{payback:formatDe(t.dynamic_payback,1),n:r,net:formatDe(t.net_profit,0)}),n("sticky-bar").textContent=o(e.sticky_ok,{payback:formatDe(t.dynamic_payback,1),y1:formatDe(t.benefit_y1,0),n:r,net:formatDe(t.net_profit,0)})):(n("summary-line").textContent=o(e.summary_over,{n:r,net:formatDe(t.net_profit,0)}),n("sticky-bar").textContent=o(e.sticky_over,{n:r,y1:formatDe(t.benefit_y1,0),net:formatDe(t.net_profit,0)})),n("sticky-bar").classList.add("visible");const l=n("first-payback-note");t.first_payback!==null&&t.dynamic_payback!==null&&Math.abs(t.first_payback-t.dynamic_payback)>.01?(l.textContent=o(e.first_payback_note,{first:formatDe(t.first_payback,1),sustained:formatDe(t.dynamic_payback,1)}),l.classList.remove("bkw-hidden")):l.classList.add("bkw-hidden"),n("co2-line").textContent=o(e.co2_note,{n:r,kwh:formatDe(t.total_generation_kwh,0),co2:formatDe(t.co2_saved_kg,0)});const s=i.ignoredWarnings.concat(t.warnings);n("alerts-list").innerHTML=s.map(function(u){return'<div class="bkw-alert '+(u.level==="info"?"info":"warn")+'">'+escHtml(T(u,e))+"</div>"}).join(""),n("split-subtitle").textContent=o(e.split_total_tpl,{total:formatDe(t.generation_y1,0),pct:formatDe(t.self_consumption*100,1),mode:a?e.sc_manual_badge:e.sc_auto_badge}),n("svg-split").innerHTML=renderSplitBarSvg(t,e),x(t,e);const _=n("etf-summary-card");if(t.inputs.compare_etf){_.classList.remove("bkw-hidden"),n("etf-card-title").textContent=o(e.sec_etf_title,{n:r});const u=t.etf_end.etf_diff_liq>=0?"bkw-pos":"bkw-neg";n("etf-comp-grid").innerHTML='<div class="bkw-comp-item"><div class="k">'+escHtml(e.etf_plan_a)+'</div><div class="v">'+formatDe(t.etf_end.etf_alt_liq,2)+' €</div></div><div class="bkw-comp-item"><div class="k">'+escHtml(e.etf_plan_b)+'</div><div class="v">'+formatDe(t.etf_end.bkw_reinvest_liq,2)+' €</div></div><div class="bkw-comp-item" style="grid-column:1/-1;"><div class="k">'+escHtml(e.etf_diff)+'</div><div class="v '+u+'">'+(t.etf_end.etf_diff_liq>=0?"+":"")+formatDe(t.etf_end.etf_diff_liq,2)+" €</div></div>",n("etf-summary-line").textContent=o(e.etf_summary,{n:r,b:formatDe(t.etf_end.bkw_reinvest_liq,2),a:formatDe(t.etf_end.etf_alt_liq,2),diff:(t.etf_end.etf_diff_liq>=0?"+":"")+formatDe(t.etf_end.etf_diff_liq,2)})}else _.classList.add("bkw-hidden");n("svg-annual-chart").innerHTML=renderAnnualBarChartSvg(t,e),n("annual-chart-legend").innerHTML='<span class="bkw-legend-item"><span class="bkw-swatch" style="background:#0f766e;"></span>'+escHtml(e.legend_saving)+'</span><span class="bkw-legend-item"><span class="bkw-swatch" style="background:#0284c7;"></span>'+escHtml(e.legend_feedin)+'</span><span class="bkw-legend-item"><span class="bkw-swatch" style="background:#dc2626;"></span>'+escHtml(e.legend_rep)+"</span>",M(t,e),S(t,e),O(t,e),D(),p()}let H=null;function v(){clearTimeout(H),H=setTimeout(m,150)}function P(){document.querySelectorAll("[data-lang]").forEach(function(t){t.addEventListener("click",function(){i.lang=t.getAttribute("data-lang"),C(),h(),m(),p(!0)})}),document.querySelectorAll("[data-preset]").forEach(function(t){t.addEventListener("click",function(){const a=t.getAttribute("data-preset"),r=CONFIG.presets[a];r&&(Object.assign(i.inputs,r),i.inputs.battery_cost_eur=null,i.inputs.yield_mode="auto",h(),m())})}),document.querySelectorAll("[data-tip]").forEach(function(t){t.addEventListener("click",function(){const a="tip-"+t.getAttribute("data-tip"),r=n(a);if(!r)return;const c=r.classList.toggle("open");t.setAttribute("aria-expanded",c?"true":"false"),p()})}),n("rng-panel_wp").addEventListener("input",function(){i.inputs.panel_wp=Number(this.value),n("in-panel_wp").value=d(i.inputs.panel_wp,0),v()}),n("in-panel_wp").addEventListener("input",function(){const t=parseLocaleNumber(this.value);i.inputs.panel_wp=t===null?NaN:t,Number.isFinite(t)&&(n("rng-panel_wp").value=String(Math.max(400,Math.min(2e3,t)))),v()}),n("rng-battery_kwh").addEventListener("input",function(){i.inputs.battery_kwh=Number(this.value),n("in-battery_kwh").value=d(i.inputs.battery_kwh,1),h(),v()}),n("in-battery_kwh").addEventListener("input",function(){const t=parseLocaleNumber(this.value);i.inputs.battery_kwh=t===null?NaN:t,Number.isFinite(t)&&(n("rng-battery_kwh").value=String(Math.max(0,Math.min(10,t))),n("wrap-battery_cost_eur").classList.toggle("bkw-hidden",t<=EPS)),v()}),n("rng-self_consumption_pct").addEventListener("input",function(){i.inputs.self_consumption_mode="manual",i.inputs.self_consumption_pct=Number(this.value),n("in-self_consumption_pct").value=d(i.inputs.self_consumption_pct,0),v()}),n("in-self_consumption_pct").addEventListener("input",function(){i.inputs.self_consumption_mode="manual";const t=parseLocaleNumber(this.value);i.inputs.self_consumption_pct=t===null?NaN:t,Number.isFinite(t)&&(n("rng-self_consumption_pct").value=String(Math.max(0,Math.min(100,t)))),v()}),n("btn-restore-auto-sc").addEventListener("click",function(){i.inputs.self_consumption_mode="auto",i.inputs.self_consumption_pct=null,m()}),document.querySelectorAll("[data-inv]").forEach(function(t){t.addEventListener("click",function(){i.inputs.inverter_w=Number(t.getAttribute("data-inv")),h(),m()})}),document.querySelectorAll("[data-ymode]").forEach(function(t){t.addEventListener("click",function(){i.inputs.yield_mode=t.getAttribute("data-ymode"),i.inputs.yield_mode==="manual"&&i.inputs.manual_yield_kwh===null&&i.lastResult&&i.lastResult.ok&&(i.inputs.manual_yield_kwh=Math.round(i.lastResult.generation_y1)),h(),m()})}),document.querySelectorAll("[data-profile]").forEach(function(t){t.addEventListener("click",function(){i.inputs.usage_profile=t.getAttribute("data-profile"),h(),m()})}),["total_cost_eur","subsidy_eur","battery_cost_eur","manual_yield_kwh","annual_consumption_kwh","electricity_price_eur","electricity_inflation_pct","feed_in_tariff_eur","horizon_years","degradation_pct","inverter_replace_year","inverter_replace_cost_eur","battery_replace_year","battery_replace_cost_eur","battery_efficiency_pct","etf_return_pct","etf_basiszins_pct"].forEach(function(t){const a=n("in-"+t);a&&a.addEventListener("input",function(){const r=parseLocaleNumber(this.value);t==="battery_cost_eur"||t==="manual_yield_kwh"?i.inputs[t]=r:i.inputs[t]=r===null?NaN:r,v()})}),["region","orientation","shading"].forEach(function(t){n("in-"+t).addEventListener("change",function(){i.inputs[t]=this.value,m()})}),n("in-tilt").addEventListener("change",function(){i.inputs.tilt=Number(this.value),m()}),n("in-compare_etf").addEventListener("change",function(){i.inputs.compare_etf=this.checked,n("wrap-etf-inputs").classList.toggle("bkw-hidden",!this.checked),m()}),document.querySelectorAll("[data-chart-tab]").forEach(function(t){t.addEventListener("click",function(){i.activeChartTab=t.getAttribute("data-chart-tab"),i.lastResult&&i.lastResult.ok&&x(i.lastResult,I18N[i.lang]),p()})}),document.querySelectorAll("[data-analysis-tab]").forEach(function(t){t.addEventListener("click",function(){i.activeAnalysisTab=t.getAttribute("data-analysis-tab"),document.querySelectorAll("[data-analysis-tab]").forEach(function(a){a.setAttribute("aria-selected",a.getAttribute("data-analysis-tab")===i.activeAnalysisTab?"true":"false")}),n("panel-storage").classList.toggle("bkw-hidden",i.activeAnalysisTab!=="storage"),n("panel-matrix").classList.toggle("bkw-hidden",i.activeAnalysisTab!=="matrix"),p()})}),["details-advanced","details-table","details-policy"].forEach(function(t){n(t).addEventListener("toggle",function(){p(!0)})}),n("btn-reset").addEventListener("click",function(){i.inputs=Object.assign({},CONFIG.defaults),i.ignoredWarnings=[],h(),m()}),n("btn-share").addEventListener("click",function(){const t=I18N[i.lang]||I18N.zh,a=buildShareUrl(i.inputs,i.lang,CONFIG,window.location.href),r=n("share-toast");function c(l){r.textContent=l,r.classList.remove("bkw-hidden"),setTimeout(function(){r.classList.add("bkw-hidden")},3e3)}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(a).then(function(){c(t.toast_copied)},function(){c(t.toast_copy_fail)});else try{const l=document.createElement("textarea");l.value=a,l.style.position="fixed",l.style.opacity="0",document.body.appendChild(l),l.select(),document.execCommand("copy"),document.body.removeChild(l),c(t.toast_copied)}catch{c(t.toast_copy_fail)}}),n("btn-csv").addEventListener("click",function(){if(!i.lastResult||!i.lastResult.ok)return;const t=buildCsv(i.lastResult),a=new Blob([t],{type:"text/csv;charset=utf-8;"}),r=new Date,c=r.getFullYear(),l=String(r.getMonth()+1).padStart(2,"0"),s=String(r.getDate()).padStart(2,"0"),_="balkonkraftwerk-rechner_"+c+"-"+l+"-"+s+".csv",u=document.createElement("a"),f=URL.createObjectURL(a);u.href=f,u.download=_,document.body.appendChild(u),u.click(),document.body.removeChild(u),setTimeout(function(){URL.revokeObjectURL(f)},1e3)}),typeof ResizeObserver!="undefined"&&n("bkw-root")&&new ResizeObserver(function(){p()}).observe(n("bkw-root")),window.addEventListener("resize",function(){p()}),document.fonts&&document.fonts.ready&&document.fonts.ready.then(function(){p()})}function A(){const e=parseUrlParams(window.location.search,CONFIG);i.inputs=e.inputs,i.lang=e.lang,i.ignoredWarnings=e.ignoredWarnings,C(),h(),P(),m(),p(!0)}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",A):A()})();
+</script>
+</body>
+</html>
