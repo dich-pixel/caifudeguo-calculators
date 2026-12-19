@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  caifudeguo.de Rooftop PV (Photovoltaik) Payback Calculator v0.1.0.
+  caifudeguo.de Rooftop PV (Photovoltaik) Payback Calculator v0.1.1.
   Copyright (C) 2026 Rich Dr (caifudeguo.de). Licensed under AGPL-3.0-only.
   Self-contained static HTML (zero external CDN, zero browser storage, GDPR compliant).
 -->
@@ -667,6 +667,7 @@ details.pv-details[open] > summary::after { transform: rotate(180deg); }
       <span class="preset-meta" id="preset-P4-meta"></span>
     </button>
   </section>
+  <div id="eeg-validity-notice" class="banner banner-info" role="note" style="margin-bottom:12px;"></div>
   <div id="p4-note" class="banner banner-info hidden" style="margin-bottom:14px;"></div>
 
   <!-- Main 2-Column Layout -->
@@ -1073,6 +1074,7 @@ details.pv-details[open] > summary::after { transform: rotate(180deg); }
 
 <script>
 const CONFIG = {
+  version: "0.1.1",
   default_lang: "zh",
   shareBaseUrl: "",
   region_yield: { north: 900, central: 980, south: 1080 },
@@ -1093,7 +1095,7 @@ const CONFIG = {
   autarkie_k3: 1.20,
   autarkie_auto_cap: 0.85,
   battery_roundtrip_eff: 0.90,
-  battery_default_eur_per_kwh: 550,
+  battery_default_eur_per_kwh: 420,
   ust_standard_rate: 0.19,
   kur_bindungsfrist_years: 5,
   abgeltung: 0.26375,
@@ -1105,7 +1107,7 @@ const CONFIG = {
     kwp: 10.0,
     battery_kwh: 10.0,
     total_cost_eur: 18500,
-    battery_cost_eur: 5500,
+    battery_cost_eur: 4200,
     subsidy_eur: 0,
     yield_mode: "auto",
     region: "central",
@@ -1152,16 +1154,16 @@ const CONFIG = {
       base_consumption_kwh: 4000, has_ev: false, has_heatpump: false
     },
     P2: {
-      kwp: 10, battery_kwh: 10, total_cost_eur: 18500, battery_cost_eur: 5500,
+      kwp: 10, battery_kwh: 10, total_cost_eur: 18500, battery_cost_eur: 4200,
       base_consumption_kwh: 4000, has_ev: false, has_heatpump: false
     },
     P3: {
-      kwp: 15, battery_kwh: 10, total_cost_eur: 23000, battery_cost_eur: 5500,
+      kwp: 15, battery_kwh: 10, total_cost_eur: 23000, battery_cost_eur: 4200,
       base_consumption_kwh: 4000, has_ev: true, ev_consumption_kwh: 2500,
       has_heatpump: true, heatpump_consumption_kwh: 3500
     },
     P4: {
-      kwp: 6, battery_kwh: 5, total_cost_eur: 12500, battery_cost_eur: 3200,
+      kwp: 6, battery_kwh: 5, total_cost_eur: 12500, battery_cost_eur: 2600,
       base_consumption_kwh: 3500, has_ev: false, has_heatpump: false
     }
   }
@@ -1181,6 +1183,7 @@ const I18N = {
       P3: { name: "大屋顶 + 电动车/热泵", meta: "15 kWp + 10 kWh · 23.000 €" },
       P4: { name: "小排屋（偏优惠报价）", meta: "6 kWp + 5 kWh · 12.500 €" }
     },
+    eegNotice: "提示：内置默认 EEG 上网电价仅适用于 2026-08-01 至 2026-12-31 投运系统（余电 ≤10 kWp 7,70 ct/kWh、>10–40 kWp 6,66 ct/kWh）；2027 年起新投运请按新法手动填写自定义上网电价。",
     p4Note: "注：小排屋预设（6 kWp + 5 kWh，12.500 €）属 2026 年市场偏优惠报价，请按自家报价单调整。",
     sec1: "1. 系统规模与一次性投入",
     sec2: "2. 屋顶条件与发电量",
@@ -1234,11 +1237,11 @@ const I18N = {
       etf_basiszins_pct: "BMF 年度 Basiszins (%/年)"
     },
     hints: {
-      battery_cost_eur: "留空自动按 550 €/kWh（上限总价 50 %）估算",
-      eeg_override: "留空按 2026 年阶梯自动计算",
+      battery_cost_eur: "留空自动按 420 €/kWh（上限总价 50 %）估算",
+      eeg_override: "留空按 2026-08-01 至 2026-12-31 阶梯自动算（2027 年起请按新法手填）",
       down_payment: "留空默认初始净投入的 20 %；填 0 即 100 % 贷款",
-      loan_interest: "默认参考房贷附带/现代化贷款（KfW 270 约 6,38 % 起请手动调高）",
-      opex: "15 kWp 以上建议结合 iMSys + 控制盒年费适当调高"
+      loan_interest: "默认仅适用于房贷附带/抵押融资（无抵押现代化贷款约 5,5–6,5 %，KfW 270 约 6,38 % 起请手动调高）",
+      opex: "不含付费年检/清洗；15 kWp 以上建议结合 iMSys + 控制盒年费适当调高"
     },
     opt: {
       auto: "自动估算",
@@ -1373,9 +1376,9 @@ const I18N = {
     policy: {
       summary: "政策、市场基准与税务口径说明（点击展开）",
       items: [
-        "<strong>EEG 上网电价与补贴期：</strong>默认采用德国联邦网络局（Bundesnetzagentur）2026 年 8 月 1 日至 12 月 31 日公布的屋顶光伏阶梯费率（余电上网 ≤10 kWp 为 7,70 ct/kWh、>10–40 kWp 为 6,66 ct/kWh；全额上网分别为 12,22 ct/kWh 与 10,24 ct/kWh）。法定补贴期为投运当年剩余月份 + 20 个完整日历年，本工具保守按整 20 年测算；期满后按预设市场价 4,0 ct/kWh 估算（现行 Post-EEG 市场价法定兜底延续至 2032-12-31）。投运后 1 个月内须在市场主数据登记册（MaStR）完成登记。",
+        "<strong>EEG 上网电价与补贴期：</strong>默认采用德国联邦网络局（Bundesnetzagentur）2026 年 8 月 1 日至 12 月 31 日公布的屋顶光伏阶梯费率（余电上网 ≤10 kWp 为 7,70 ct/kWh、>10–40 kWp 为 6,66 ct/kWh；全额上网分别为 12,22 ct/kWh 与 10,24 ct/kWh）；<strong>2027 年起新投运请按新法手动填写自定义上网电价</strong>。法定补贴期为投运当年剩余月份 + 20 个完整日历年，本工具保守按整 20 年测算；期满后按预设市场价 4,0 ct/kWh 估算（现行 Post-EEG 市场价法定兜底延续至 2032-12-31）。投运后 1 个月内须在市场主数据登记册（MaStR）完成登记。",
         "<strong>2025《光伏尖峰法》（Solarspitzengesetz）提示：</strong>新投运系统在安装智能电表（iMSys）次年起，现货市场负电价时段的上网补贴为 0 ct/kWh，对应时长将在 20 年期满后顺延补偿；在完成 iMSys 与控制盒（Steuerbox）安装测试前，上网馈电功率上限为装机容量的 60 %。iMSys 法定年费上限为 7–15 kWp ≤ 50 €、15–25 kWp ≤ 110 €、25–100 kWp ≤ 140 €，控制盒另 ≤ 50 €/年（15 kWp 以上建议在高级设置中适当调高年运维费）。",
-        "<strong>电价与贷款市场基准：</strong>默认购电电价 0,32 €/kWh 贴近 2026 年德国新签合同价（2026 年 10 月 BDEW 含基本费综合均价约 37,3 ct/kWh）；默认贷款 4,0 % / 20 % 首付参考房贷附带融资或现代化贷款（若用 KfW 270，2026 年底最优档名义利率约 6,38 %、有效 6,54 %，且支持 100 % 融资，请手动调整）。",
+        "<strong>电价与贷款市场基准：</strong>默认购电电价 0,32 €/kWh 为不含基本月费的 Arbeitspreis 口径（BDEW 2026-10 含基本费综合均价约 37,3 ct/kWh，Verivox 2026-12 新签综合价约 33 ct/kWh）；默认贷款 4,0 % / 20 % 首付仅适用于房贷附带/抵押融资（无抵押现代化贷款通常约 5,5–6,5 %；若用 KfW 270，2026 年底最优档名义利率约 6,38 %、有效 6,54 %，且支持 100 % 融资，请手动调整）。",
         "<strong>增值税与小微企业规则：</strong>2023 年起住宅光伏购置适用 0 % 零税率（§12 Abs. 3 UStG，>30 kWp 住宅同样适用，≤30 kWp 为免举证推定）。0 % 购置系统即便选 Regelbesteuerung 也不征自用增值税（§3 Abs. 1b Satz 2 UStG），但仅退少量运维税通常不划算，建议直接用小微企业免税（KUR，§19 UStG，2025 年起净营业额门槛上年 ≤25.000 € / 当年 ≤100.000 €）。若购置含 19 % 增值税，选 Regelbesteuerung 须绑定 5 个日历年（注意 §15a UStG 60 个月调整期差异），并可对比私有化提取（提取后自用税为 0 €，运维进项税按并网卖电比例抵扣）。",
         "<strong>所得税与 ETF 税制：</strong>按 JStG 2024 修订后 §3 Nr. 72 EStG，每套居住/商用单元 ≤30 kWp（同一纳税人累计 ≤100 kWp）免征个人所得税。ETF 对比按德国 26,375 % 资本利得税、30 % 股票型部分免税及德国联邦财政部（BMF）公布的 Basiszins 计算 Vorabpauschale，不计 1.000 € 年度免税额。",
         "<strong>免责声明：</strong>本计算器结果仅供财务测算参考，不构成税务顾问（Steuerberatung）或投资建议。"
@@ -1434,6 +1437,7 @@ const I18N = {
       P3: { name: "Großes Dach + E-Auto & Wärmepumpe", meta: "15 kWp + 10 kWh · 23.000 €" },
       P4: { name: "Reihenhaus (günstiges Angebot)", meta: "6 kWp + 5 kWh · 12.500 €" }
     },
+    eegNotice: "Hinweis: Die hinterlegten EEG-Einspeisevergütungen gelten für Inbetriebnahmen vom 01.08.2026 bis 31.12.2026 (Überschuss ≤10 kWp: 7,70 ct/kWh, >10–40 kWp: 6,66 ct/kWh); für Neuanlagen ab 2027 bitte den geltenden Satz manuell als eigene Einspeisevergütung eintragen.",
     p4Note: "Hinweis: Die Voreinstellung Reihenhaus (6 kWp + 5 kWh, 12.500 €) entspricht einem günstigen Marktangebot 2026 – bitte an Ihr eigenes Angebot anpassen.",
     sec1: "1. Anlagengröße & Investition",
     sec2: "2. Dachdaten & Stromertrag",
@@ -1487,11 +1491,11 @@ const I18N = {
       etf_basiszins_pct: "BMF-Basiszins p.a. (%)"
     },
     hints: {
-      battery_cost_eur: "Leer = automatisch 550 €/kWh (max. 50 % Gesamtkosten)",
-      eeg_override: "Leer = automatische EEG-Staffel 2026",
+      battery_cost_eur: "Leer = automatisch 420 €/kWh (max. 50 % Gesamtkosten)",
+      eeg_override: "Leer = EEG-Staffel 01.08.–31.12.2026 (ab 2027 bitte manuell eintragen)",
       down_payment: "Leer = 20 % des Nettobedarfs; 0 = 100 % Vollfinanzierung",
-      loan_interest: "Standard = Modernisierungs-/Baufi-Zusatzkredit (KfW 270 ab ca. 6,38 % manuell anpassen)",
-      opex: "Ab 15 kWp ggf. höhere iMSys- & Steuerbox-Gebühren berücksichtigen"
+      loan_interest: "Standard nur für Baufi-Zusatz-/Grundschuldkredite (unbesichert ca. 5,5–6,5 %, KfW 270 ab ca. 6,38 % manuell anpassen)",
+      opex: "Ohne kostenpflichtige Wartung/Reinigung; ab 15 kWp ggf. höhere iMSys- & Steuerbox-Gebühren berücksichtigen"
     },
     opt: {
       auto: "Automatisch",
@@ -1626,9 +1630,9 @@ const I18N = {
     policy: {
       summary: "Hinweise zu Rechtslage, Marktparametern & Steuern (aufklappen)",
       items: [
-        "<strong>EEG-Vergütung & Förderdauer:</strong> Standardmäßig gelten die Sätze der Bundesnetzagentur für Inbetriebnahmen vom 01.08. bis 31.12.2026 (Überschusseinspeisung: 7,70 ct/kWh ≤10 kWp, 6,66 ct/kWh >10–40 kWp; Volleinspeisung: 12,22 bzw. 10,24 ct/kWh). Gesetzliche Dauer: Inbetriebnahmejahr + 20 volle Kalenderjahre (hier konservativ 20 Jahre). Danach Post-EEG-Marktpreis (Standard 4,0 ct/kWh; gesetzliche Auffangregelung aktuell bis 31.12.2032). Registrierung im Marktstammdatenregister (MaStR) innerhalb eines Monats erforderlich.",
+        "<strong>EEG-Vergütung & Förderdauer:</strong> Standardmäßig gelten die Sätze der Bundesnetzagentur für Inbetriebnahmen vom 01.08. bis 31.12.2026 (Überschusseinspeisung: 7,70 ct/kWh ≤10 kWp, 6,66 ct/kWh >10–40 kWp; Volleinspeisung: 12,22 bzw. 10,24 ct/kWh); <strong>für Neuanlagen ab 2027 bitte den neuen Satz manuell als eigene Einspeisevergütung eintragen</strong>. Gesetzliche Dauer: Inbetriebnahmejahr + 20 volle Kalenderjahre (hier konservativ 20 Jahre). Danach Post-EEG-Marktpreis (Standard 4,0 ct/kWh; gesetzliche Auffangregelung aktuell bis 31.12.2032). Registrierung im Marktstammdatenregister (MaStR) innerhalb eines Monats erforderlich.",
         "<strong>Solarspitzengesetz (2025):</strong> Bei Neuanlagen entfällt ab dem Folgejahr nach iMSys-Einbau die Vergütung in Viertelstunden mit negativen Börsenstrompreisen (Zeitgutschrift nach Ablauf der 20 Jahre). Bis zum Einbau und Test von iMSys + Steuerbox gilt eine Einspeisebegrenzung von 60 % der kWp-Leistung. Gesetzliche iMSys-Preisobergrenzen: 7–15 kWp ≤ 50 €/J., 15–25 kWp ≤ 110 €/J., 25–100 kWp ≤ 140 €/J. zzgl. Steuerbox ≤ 50 €/J.",
-        "<strong>Strompreis & Finanzierung:</strong> Standard-Strompreis 0,32 €/kWh orientiert sich an Neukundentarifen 2026 (BDEW-Durchschnitt inkl. Grundpreis Okt. 2026 ca. 37,3 ct/kWh). Standard-Kredit 4,0 % / 20 % Eigenkapital entspricht Modernisierungs- oder Baufi-Zusatzkrediten (für KfW 270 ab ca. 6,38 % nominal / 6,54 % effektiv Ende 2026 bitte Bankangebot eintragen).",
+        "<strong>Strompreis & Finanzierung:</strong> Standard-Strompreis 0,32 €/kWh entspricht dem reinen Arbeitspreis ohne monatliche Grundgebühr (BDEW-Durchschnitt inkl. Grundpreis Okt. 2026 ca. 37,3 ct/kWh, Verivox-Neukundenpreis Dez. 2026 ca. 33 ct/kWh). Standard-Kredit 4,0 % / 20 % Eigenkapital gilt nur für Baufi-Zusatz-/Grundschuldkredite (unbesicherte Modernisierungskredite ca. 5,5–6,5 %; für KfW 270 ab ca. 6,38 % nominal / 6,54 % effektiv Ende 2026 bitte Bankangebot eintragen).",
         "<strong>Umsatzsteuer & KUR:</strong> Seit 2023 gilt für PV auf Wohngebäuden der Nullsteuersatz von 0 % (§12 Abs. 3 UStG, auch >30 kWp auf Wohngebäuden; ≤30 kWp nur Vereinfachungsregelung). Bei 0 % Kauf-MwSt fällt keine uWA auf Eigenverbrauch an (§3 Abs. 1b Satz 2 UStG); der Verzicht auf die KUR (§19 UStG, ab 2025 Umsatzgrenzen 25.000 € Vorjahr / 100.000 € laufendes Jahr) lohnt meist nicht. Bei 19 % Kauf-MwSt gilt eine 5-jährige Bindungsfrist (§19 Abs. 3 UStG; 60-Monats-Zeitraum nach §15a UStG beachten) sowie ggf. Entnahme ins Privatvermögen (BMF 27.02./30.11.2023: 0 € uWA, laufende Vorsteuer anteilig nach Einspeisequote).",
         "<strong>Einkommensteuer & ETF-Steuer:</strong> Nach §3 Nr. 72 EStG (i.d.F. JStG 2024) sind Anlagen ≤30 kWp je Wohn-/Gewerbeeinheit (max. 100 kWp je Steuerpflichtigem) einkommensteuerfrei. Der ETF-Vergleich nutzt 26,375 % Abgeltungsteuer, 30 % Teilfreistellung und Vorabpauschale nach BMF-Basiszins ohne 1.000 € Sparer-Pauschbetrag.",
         "<strong>Haftungsausschluss:</strong> Alle Berechnungen dienen der unverbindlichen Orientierung und ersetzen keine Steuer- oder Anlageberatung."
@@ -3090,6 +3094,7 @@ function applyStaticLabels() {
     $("preset-" + k + "-name").textContent = t.presets[k].name;
     $("preset-" + k + "-meta").textContent = t.presets[k].meta;
   }
+  $("eeg-validity-notice").textContent = t.eegNotice;
   $("p4-note").textContent = t.p4Note;
 
   $("sec1-title").textContent = t.sec1;

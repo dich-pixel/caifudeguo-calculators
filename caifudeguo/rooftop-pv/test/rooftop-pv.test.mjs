@@ -57,8 +57,8 @@ describe('rooftop PV calculator - PRD scenarios S01-S10', () => {
     expect(r.main.lifetime_net_profit_eur).toBeCloseTo(2996.99, 2)
     expect(r.main.irr.value * 100).toBeCloseTo(1.54, 2)
     expect(r.batteryAnalysis.applicable).toBe(true)
-    expect(r.batteryAnalysis.storage_cost_ct_per_kwh).toBeCloseTo(36.02, 2)
-    expect(r.batteryAnalysis.incremental_net_profit_eur).toBeCloseTo(793.67, 2)
+    expect(r.batteryAnalysis.storage_cost_ct_per_kwh).toBeCloseTo(31.56, 2)
+    expect(r.batteryAnalysis.incremental_net_profit_eur).toBeCloseTo(2093.67, 2)
   })
 
   it('scenario S02: 10 kWp without battery, 13.000 EUR', () => {
@@ -77,7 +77,7 @@ describe('rooftop PV calculator - PRD scenarios S01-S10', () => {
       kwp: 15,
       battery_kwh: 10,
       total_cost_eur: 23000,
-      battery_cost_eur: 5500,
+      battery_cost_eur: 4200,
       base_consumption_kwh: 4000,
       has_ev: true,
       ev_consumption_kwh: 2500,
@@ -90,8 +90,8 @@ describe('rooftop PV calculator - PRD scenarios S01-S10', () => {
     expect(r.main.dynamic_payback.sustained).toBeCloseTo(9.89, 2)
     expect(r.main.lifetime_net_profit_eur).toBeCloseTo(21482.54, 2)
     expect(r.main.irr.value * 100).toBeCloseTo(7.35, 2)
-    expect(r.batteryAnalysis.storage_cost_ct_per_kwh).toBeCloseTo(26.47, 2)
-    expect(r.batteryAnalysis.incremental_net_profit_eur).toBeCloseTo(5366.12, 2)
+    expect(r.batteryAnalysis.storage_cost_ct_per_kwh).toBeCloseTo(23.50, 2)
+    expect(r.batteryAnalysis.incremental_net_profit_eur).toBeCloseTo(6666.12, 2)
   })
 
   it('scenario S04: 6 kWp + 5 kWh, north Germany, east-west', () => {
@@ -99,7 +99,7 @@ describe('rooftop PV calculator - PRD scenarios S01-S10', () => {
       kwp: 6,
       battery_kwh: 5,
       total_cost_eur: 12500,
-      battery_cost_eur: 3200,
+      battery_cost_eur: 2600,
       base_consumption_kwh: 3500,
       region: 'north',
       orientation: 'east_west',
@@ -109,7 +109,7 @@ describe('rooftop PV calculator - PRD scenarios S01-S10', () => {
     expect(r.main.dynamic_payback.sustained).toBeNull()
     expect(r.main.lifetime_net_profit_eur).toBeCloseTo(-4579.03, 2)
     expect(r.main.irr.value * 100).toBeCloseTo(-4.43, 2)
-    expect(r.batteryAnalysis.storage_cost_ct_per_kwh).toBeCloseTo(40.89, 2)
+    expect(r.batteryAnalysis.storage_cost_ct_per_kwh).toBeCloseTo(37.49, 2)
   })
 
   it('scenario S05: loan mode (20% down, 4.0%, 10y)', () => {
@@ -160,7 +160,7 @@ describe('rooftop PV calculator - PRD scenarios S01-S10', () => {
     expect(r.main.dynamic_payback.sustained).toBeCloseTo(17.80, 2)
     expect(r.main.lifetime_net_profit_eur).toBeCloseTo(8852.01, 2)
     expect(r.main.irr.value * 100).toBeCloseTo(3.33, 2)
-    expect(r.batteryAnalysis.storage_cost_ct_per_kwh).toBeCloseTo(30.02, 2)
+    expect(r.batteryAnalysis.storage_cost_ct_per_kwh).toBeCloseTo(26.40, 2)
   })
 
   it('scenario S10: default scenario with ETF comparison', () => {
@@ -224,8 +224,8 @@ describe('rooftop PV calculator - PRD unit tests U-01 to U-08', () => {
     const r = calc.compute({})
     expect(r.main.rows[1].bat_loss_kwh).toBeCloseTo(169.63, 2)
     expect(r.main.totals.bat_loss_kwh).toBeCloseTo(3236.16, 2)
-    expect(r.batteryAnalysis.storage_cost_ct_per_kwh).toBeCloseTo(36.02, 2)
-    expect(r.batteryAnalysis.incremental_net_profit_eur).toBeCloseTo(793.67, 2)
+    expect(r.batteryAnalysis.storage_cost_ct_per_kwh).toBeCloseTo(31.56, 2)
+    expect(r.batteryAnalysis.incremental_net_profit_eur).toBeCloseTo(2093.67, 2)
 
     const rMan = calc.compute({ self_consumption_mode: 'manual', manual_self_consumption_pct: 30 })
     expect(rMan.batteryAnalysis.applicable).toBe(false)
@@ -413,5 +413,24 @@ describe('rooftop PV calculator - CSV, URL share, i18n, SVG & GDPR/F1/F2', () =>
     expect(html).not.toContain('overflow-x: hidden')
     expect(html).toContain('caifu-pv-height')
     expect(html).not.toContain('documentElement.scrollHeight')
+  })
+
+  it('matches v0.1.1 battery defaults, unchanged totals, and bilingual EEG 2026/2027 notice', () => {
+    expect(calc.CONFIG.version).toBe('0.1.1')
+    expect(calc.CONFIG.battery_default_eur_per_kwh).toBe(420)
+    expect(calc.CONFIG.defaults.battery_cost_eur).toBe(4200)
+    expect(calc.CONFIG.presets.P2.total_cost_eur).toBe(18500)
+    expect(calc.CONFIG.presets.P2.battery_cost_eur).toBe(4200)
+    expect(calc.CONFIG.presets.P3.total_cost_eur).toBe(23000)
+    expect(calc.CONFIG.presets.P3.battery_cost_eur).toBe(4200)
+    expect(calc.CONFIG.presets.P4.total_cost_eur).toBe(12500)
+    expect(calc.CONFIG.presets.P4.battery_cost_eur).toBe(2600)
+    expect(calc.I18N.zh.eegNotice).toContain('2026-08-01')
+    expect(calc.I18N.zh.eegNotice).toContain('2026-12-31')
+    expect(calc.I18N.zh.eegNotice).toContain('2027')
+    expect(calc.I18N.de.eegNotice).toContain('01.08.2026')
+    expect(calc.I18N.de.eegNotice).toContain('31.12.2026')
+    expect(calc.I18N.de.eegNotice).toContain('2027')
+    expect(html).toContain('id="eeg-validity-notice"')
   })
 })

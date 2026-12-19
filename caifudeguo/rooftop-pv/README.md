@@ -1,4 +1,4 @@
-# 屋顶太阳能（Photovoltaik）回本计算器（v0.1.0）
+# 屋顶太阳能（Photovoltaik）回本计算器（v0.1.1）
 
 为 [caifudeguo.de](https://www.caifudeguo.de/) 开发的单文件静态计算器（原创实现，非 finanzfluss/calculators 派生作品）。
 
